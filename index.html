@@ -57,8 +57,11 @@ window.SL_FB=true;
     if(!u.emailVerified){verify(u);return}
     if(started)return;started=true;hide();
     var em=u.email.toLowerCase();
-    if(em===OWNER_EMAIL){level='owner';res(u);return}
-    fs.doc('access/'+em).get().then(function(a){level=a.exists?a.data().level:null}).catch(function(){level=null}).finally(function(){res(u)});
+    /* refresh the login token so the database sees the email as confirmed */
+    u.getIdToken(true).catch(function(){}).then(function(){
+      if(em===OWNER_EMAIL){level='owner';res(u);return}
+      fs.doc('access/'+em).get().then(function(a){level=a.exists?a.data().level:null}).catch(function(){level=null}).finally(function(){res(u)});
+    });
   });
   function team(){return level==='owner'||level==='team'}
   function api(u){var id=u.email.toLowerCase();return{
