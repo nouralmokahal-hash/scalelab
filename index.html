@@ -3183,8 +3183,15 @@ async function pushScan0(){if(Date.now()-PSL<15000){PSC=setTimeout(pushScan0,150
     for(const n of L){if(n.tab&&n.tab!=='you')continue;if(n.at<PUSH_FROM||n.at<now-30*3600e3||n.at>now+6e4)continue;const key=em+'|'+n.id;if(sent.has(key))continue;sent.add(key);
       items.push({to:em,id:n.id,title:(n.icon?n.icon+' ':'')+((NT[n.k]||{}).n||'Scale Lab'),body:txt(n.html).slice(0,200),url:n.task?'?t='+encodeURIComponent(n.task):''})}}}
   finally{ME=real;_nc={v:-1,list:[]}}
+  /* shoot in 1 hour: handed to the sender, which sends it on time even if nobody has the OS open */
+  const sch=[];try{const T=today(),lim=addDays(T,3);for(const m of Object.values(S.members)){if(m.active===false)continue;const em=String(m.userId||m.email||'').toLowerCase();if(!em.includes('@'))continue;ME=m;
+    Object.values(S.tasks).forEach(t=>{if(t.type!=='shoot'||!(t.crew||[]).includes(m.id)||!t.shootDate||t.shootDate<T||t.shootDate>lim)return;const id='sh1:'+t.id;
+      if(!isActive(t)||!t.shootStart||!ntOn('shoothour')){sch.push({to:em,id,cancel:1});return}const at=new Date(t.shootDate+'T'+t.shootStart).getTime()-3600e3;if(!(at>now))return;
+      sch.push({to:em,id,at,title:'📷 Shoot in 1 hour',body:`${t.title} · ${cname(t.clientId)} · starts ${t.shootStart}${t.location?' at '+t.location:''}`.slice(0,200),url:'?t='+encodeURIComponent(t.id)})})}}finally{ME=real;_nc={v:-1,list:[]}}
+  const sig=JSON.stringify(sch);if(sch.length&&sig!==localStorage.getItem('sl_psch')){try{const o=await pushCall('/schedule',{items:sch});if(o&&o.ok)localStorage.setItem('sl_psch',sig)}catch(e){}}
   try{localStorage.setItem('sl_psent',JSON.stringify([...sent].slice(-4000)))}catch(e){}
   for(let i=0;i<items.length;i+=50){try{await pushCall('/notify',{items:items.slice(i,i+50)})}catch(e){}}}
+setInterval(()=>{try{pushScan()}catch(e){}},5*60000);
 /* opening a notification goes straight to the task */
 function pushOpen(){try{const q=new URLSearchParams(location.search).get('t');if(q&&S.tasks[q]){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>A.openTask({dataset:{id:q}}),400)}}catch(e){}}
 
@@ -4280,7 +4287,7 @@ async function createPlan(){capturePlan();const er=[];const c=S.clients[PM.cid];
 const NT={
  arrive:{n:'A task arrives with you',r:['all'],ess:1},mention:{n:'You are @mentioned',r:['all'],ess:1},sentback:{n:'Your work is sent back',r:['all'],ess:1},
  dlchange:{n:'Your stage deadline is set or changed',r:['all']},duesoon:{n:'Deadline tomorrow / today',r:['all']},mystuck:{n:'Your task is stuck or overdue',r:['all'],ess:1},
- shootyou:{n:'Added to a shoot · changed · cancelled',r:['all'],ess:1},shootsoon:{n:'Shoot tomorrow',r:['all']},meetyou:{n:'Meeting invite · change · cancellation',r:['all'],ess:1},meetsoon:{n:'Meeting tomorrow',r:['all']},
+ shootyou:{n:'Added to a shoot · changed · cancelled',r:['all'],ess:1},shootsoon:{n:'Shoot tomorrow',r:['all']},shoothour:{n:'Shoot in 1 hour (phone)',r:['all']},meetyou:{n:'Meeting invite · change · cancellation',r:['all'],ess:1},meetsoon:{n:'Meeting tomorrow',r:['all']},
  ready:{n:'"My part is done"',r:['am']},iaok:{n:'Approved internally, send to client',r:['am']},extradec:{n:'Extra revision approved / declined',r:['am']},
  adsmiss:{n:'Ads update not sent by 2 PM',r:['am']},dailymiss:{n:'Daily ads report not filled by 1 PM',r:['mb']},dailyready:{n:'Daily ads report ready to send',r:['am']},shootdone:{n:'Shoot passed, mark it done',r:['am']},nextmonth:{n:'Next month tasks not created (from the 25th)',r:['am']},needshoot:{n:'Reels still need a shoot',r:['am']},clientshoot:{n:'Tell the client about tomorrow\'s shoot',r:['am'],ess:1},clientstuck:{n:'Stuck / overdue on your clients',r:['am']},
  extrareq:{n:'Extra revision requested',r:['md']},clientrej:{n:'Client rejected work',r:['md']},impact:{n:'Shoot impact applied',r:['md']},
