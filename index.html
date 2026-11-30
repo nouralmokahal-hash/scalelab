@@ -1064,7 +1064,7 @@ document.addEventListener('focusout',()=>{if(pendingRender)setTimeout(()=>{if(!b
 
 function render(){SBV++;
   if(busy()){pendingRender=true;renderMainOnly();return}
-  renderGate();renderNav();renderTop();renderView();renderDrawer();try{pushScan()}catch(e){}
+  renderGate();renderNav();renderTop();if(U.taskId&&S.tasks[U.taskId]&&$('#drawer').classList.contains('open')&&$('#view').childElementCount&&U._vk===location.hash+'|'+U.view)U.viewDirty=1;else{U.viewDirty=0;U._vk=location.hash+'|'+U.view;renderView()}renderDrawer();try{pushScan()}catch(e){}
   if(ME&&!U.bdayDone)setTimeout(bdayCheck,400);
   if(ME&&!U.digDone)setTimeout(digestCheck,900);
   if(ME&&!isOwnerMe())setTimeout(cardPopCheck,650);
@@ -4486,7 +4486,7 @@ const A={
   openNotif:el=>{const n=buildNotifs().find(x=>x.id===el.dataset.id);if(!n)return;markNotifRead(n.id);$('#alerts').classList.remove('open');closeModal();if(n.task){U.taskId=n.task;U.gateMsg=null;renderDrawer();markSeen(n.task)}else if(n.meet)meetingModal(n.meet);else if(n.fin)A.finGo({dataset:{v:n.fin}});else if(n.card)myCardsModal(ME.id);else if(n.client)location.hash='client-'+n.client},
   digClose:()=>{closeModal();const T=today();try{localStorage.setItem('sl_dig',T+ME.id)}catch(e){}if(MODE==='live'&&!READONLY)upd('members',ME.id,{lastDigest:T})},
   openTask:el=>{U.taskId=el.dataset.id;U.gateMsg=null;$('#alerts').classList.remove('open');closeModal();renderDrawer();markSeen(U.taskId)},
-  closeDrawer:()=>{U.taskId=null;renderDrawer();if(pendingRender){pendingRender=false;render()}},
+  closeDrawer:()=>{U.taskId=null;renderDrawer();if(pendingRender||U.viewDirty){pendingRender=false;U.viewDirty=0;render()}},
   openClient:el=>{location.hash='client-'+el.dataset.id},
   openMeeting:el=>meetingModal(el.dataset.id),
   wrange:el=>{U.work.range=el.dataset.v;render()},
