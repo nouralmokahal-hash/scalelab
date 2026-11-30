@@ -329,6 +329,11 @@ details summary{cursor:pointer;font-weight:600;margin:6px 0 10px}
 [dir=rtl] [style*="text-align:right"]{text-align:left!important}
 .ptpvw .pt[dir=rtl] .pth{padding-right:52px}
 .pt[dir=rtl] b{unicode-bidi:plaintext;text-align:right}
+.ptchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.ptchip{border:1px solid var(--pl);background:transparent;color:var(--pt);border-radius:99px;padding:6px 12px;font:600 12.5px Poppins,Inter,sans-serif;cursor:pointer}.ptchip.on{background:var(--pt);color:#141313;border-color:var(--pt)}
+.ptdates{display:flex;gap:10px;margin-bottom:10px}.ptdates label{flex:1;display:flex;flex-direction:column;gap:4px}
+.pt select.ptsel{width:100%;background:#171515;border:1px solid var(--pl);border-radius:12px;color:var(--pt);padding:10px 12px;font:600 14px Poppins,Inter,sans-serif;margin-bottom:12px}
+.ptch.ptchd{height:120px;gap:3px;padding:0}.ptchd .ptcol{min-width:0}.ptchd .ptcol span{width:0;height:15px;line-height:15px;display:flex;justify-content:center;white-space:nowrap;overflow:visible}.ptk4 b small{font-size:12px;font-weight:600;color:var(--pm)}.ptchd .ptcol i{border-radius:4px 4px 2px 2px}.ptcol.on i{background:var(--or)}
+.ptdet{margin-top:10px}.ptdet summary{cursor:pointer;color:var(--te);font-size:13.5px;font-weight:600;padding:6px 0}.ptdrow{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--pl);font-size:13px}.ptdrow>span:first-child{flex:1}
 /* client portal */
 html:has(body.ptmode),body.ptmode{background:#141313!important}
 body.ptmode #app{display:block!important;min-height:100vh;background:#141313;padding:0!important;margin:0!important;grid-template-columns:none!important}
@@ -4864,11 +4869,12 @@ function buildPortal(cid){const c=S.clients[cid];if(!c)return null;const m=curMo
   const meets=Object.values(S.meetings||{}).filter(x=>x.clientId===cid&&x.kind==='client'&&!x.leadId&&x.status!=='cancelled'&&x.date&&x.date>=T&&x.date<=addDays(T,60)).sort((a,b)=>(a.date+(a.start||'')).localeCompare(b.date+(b.start||''))).map(x=>({date:x.date,start:x.start||'',end:x.end||'',title:x.title||'Meeting',loc:x.location||'',link:safeUrl(x.link)||'',who:(x.attendees||[]).map(id=>(S.members[id]||{}).name).filter(Boolean).map(n=>n.split(' ')[0]).join(', ')}));
   const sh=Object.values(S.tasks).filter(t=>t.type==='shoot'&&t.clientId===cid&&isActive(t)&&(t.shootDate||'')>=T).sort((a,b)=>(a.shootDate+a.shootStart).localeCompare(b.shootDate+b.shootStart))[0];
   const shoot=sh?{date:sh.shootDate,start:sh.shootStart||'',end:sh.shootEnd||'',loc:sh.location||'',prep:needsOf(sh).filter(x=>x.by==='client').map(x=>({l:x.k.startsWith('x')?x.l:x.l.replace(/^\S+\s/,''),note:x.note||'',ok:!!x.ok})),plan:safeUrl(sh.planLink)}:null;
-  const reps=Object.values(S.tasks).filter(t=>t.type==='mbreport'&&t.clientId===cid&&t.status!=='cancelled'&&t.month&&(stageOf(t).final||stageOf(t).k==='sent')).sort((a,b)=>a.month.localeCompare(b.month)).slice(-6)
-    .map(t=>{const r=repCalc(t.rep);return {m:t.month,spend:r.spend,sales:r.gross,roas:r.roas,orders:r.orders,cpp:r.cpp,aov:r.aov,link:safeUrl(t.finalLink)}});
+  const reps=Object.values(S.tasks).filter(t=>t.type==='mbreport'&&t.clientId===cid&&t.status!=='cancelled'&&t.month&&(stageOf(t).final||stageOf(t).k==='sent')).sort((a,b)=>a.month.localeCompare(b.month)).slice(-12)
+    .map(t=>{const r=repCalc(t.rep);const ch=(t.rep||{}).ch||{};const ms=Object.values(ch).map(x=>RN(x&&x.sales)).filter(v=>v!=null);const rd=v=>v==null?null:Math.round(v*100)/100;return {m:t.month,spend:rd(r.spend),sales:rd(r.gross),net:rd(r.net),retPct:r.retPct,roas:rd(r.roas),meta:ms.length?rd(ms.reduce((a,b)=>a+b,0)):null,orders:r.orders,cpp:rd(r.cpp),aov:rd(r.aov),items:r.items,reach:r.reach,views:r.views,clicks:r.clicks,ctr:r.ctr,note:String((t.rep||{}).reachNote||'').slice(0,800),link:safeUrl(t.finalLink)}});
+  const dFrom=addDays(T,-400);const daily=drAll().filter(x=>x.cid===cid&&x.r).map(x=>{const r=x.r;const z=drCalc(r);const o={d:r.perf||x.d,ty:z.types,sp:Math.round(z.sp*100)/100,rev:z.rev,o:z.o,ld:z.leads,ms:z.msgs,rc:z.reach,im:z.impr};if(z.split){o.sk={};z.types.forEach(k=>o.sk[k]=Number(r['sp_'+k])||0)}return o}).filter(x=>x.d>=dFrom).sort((a,b)=>a.d.localeCompare(b.d));
   return {v:1,shoots,meets,cogs:gtBiz(cid)==='ecom'?1:0,client:c.name,m,mLabel:fmtM(m),am:mname(recAm(c))!=='—'?mname(recAm(c)):'',
     deliv:d.rows.filter(r=>r.target||r.done).map(r=>({u:WF[r.k].unit,mask:WF[r.k].mask,done:r.done,target:r.target,wip:r.wip})),
-    waiting,pipeline,done,cal,shoot,ads:reps,note:c.portalNote||'',noteAt:c.portalNoteAt||0}}
+    waiting,pipeline,done,cal,shoot,ads:reps,daily,dtypes:cTypes(c),note:c.portalNote||'',noteAt:c.portalNoteAt||0}}
 const ptHash=o=>{try{return JSON.stringify(o)}catch(e){return ''}};
 async function portalSync(force){if((MODE!=='live'&&!window.PT_TEST)||READONLY||!ME||!(isMgr(ME)||isOwnerMe()||ME.admin))return;if(LOADED.size<COLS.length)return;
   for(const c of Object.values(S.clients)){if(!c.portalUid)continue;const o=buildPortal(c.id);if(!o)continue;const h=ptHash(o);if(!force&&PORTAL_SYNC[c.id]===h)continue;
@@ -4974,7 +4980,82 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   try{localStorage.setItem('sl_ptlang',PTL()==='ar'?'en':'ar')}catch(x){}
   const m=b.closest('.ptpvw');if(m){const cid=m.dataset.cid;m.remove();ptPreview(cid)}else if(typeof portalRender==='function')portalRender()},true);
 
-function portalHTML(p,resp,preview){resp=resp||{};const r=k=>resp[k];const fd=d=>d?pd(d).toLocaleDateString(PTLOC(),{weekday:'short',day:'numeric',month:'short'}):'';
+/* client portal: daily results (from the Ads Checklist daily reports) and monthly reports, with date / month pickers */
+let PT_CUR=null,PTR={k:'7'},PTM=null;
+const ptFd=d=>d?pd(d).toLocaleDateString(PTLOC(),{weekday:'short',day:'numeric',month:'short'}):'';
+const ptDl=(a,b,inv)=>a==null||b==null||!b?'':(x=>`<span class="ptd ${(inv?-x:x)>=0?'up':'dn'}">${x>=0?'▲':'▼'} ${Math.abs(Math.round(x))}%</span>`)((a-b)/Math.abs(b)*100);
+const ptN=(v,dp)=>v==null||!isFinite(v)?'—':Number(v).toLocaleString('en-US',{maximumFractionDigits:dp||0,minimumFractionDigits:dp||0});
+const ptE=(v,dp)=>v==null||!isFinite(v)?'—':ptN(v,dp)+'<small> EGP</small>';
+const ptX=v=>v==null||!isFinite(v)?'—':v.toFixed(2)+'x';
+function ptRange(k){const T=today(),y=addDays(T,-1),m1=T.slice(0,8)+'01';
+  if(k==='1')return [y,y];if(k==='7')return [addDays(T,-7),y];if(k==='30')return [addDays(T,-30),y];
+  if(k==='tm')return [m1,y<m1?m1:y];if(k==='lm')return [addMonth(T.slice(0,7),-1)+'-01',addDays(m1,-1)];
+  let f=PTR.from||addDays(T,-7),t=PTR.to||y;if(f>t)[f,t]=[t,f];return [f,t]}
+const ptDays=(f,t)=>Math.round((pd(t)-pd(f))/864e5)+1;
+function ptSum(rows,types){const s={n:rows.length,sp:0,rev:0,o:0,ld:0,ms:0,rc:0,im:0,k:{}};
+  const spOf=(r,k)=>r.sk?(r.sk[k]||0):((r.ty||['ecom']).includes(k)?r.sp:0);
+  rows.forEach(r=>{s.sp+=r.sp||0;s.rev+=r.rev||0;s.o+=r.o||0;s.ld+=r.ld||0;s.ms+=r.ms||0;s.rc+=r.rc||0;s.im+=r.im||0;types.forEach(k=>s.k[k]=(s.k[k]||0)+spOf(r,k))});
+  s.roas=s.k.ecom?s.rev/s.k.ecom:null;s.cpp=s.o?(s.k.ecom||0)/s.o:null;s.cpl=s.ld?(s.k.leads||0)/s.ld:null;s.cpmsg=s.ms?(s.k.msgs||0)/s.ms:null;s.cpm=s.im?(s.k.aware||0)/s.im*1000:null;return s}
+function ptDailyHTML(p){const D=p.daily||[];if(!D.length)return '';const types=p.dtypes&&p.dtypes.length?p.dtypes:['ecom'];
+  const [f,t]=ptRange(PTR.k);const n=ptDays(f,t);const pf=addDays(f,-n),pt=addDays(f,-1);
+  const cur=D.filter(r=>r.d>=f&&r.d<=t),prv=D.filter(r=>r.d>=pf&&r.d<=pt);const a=ptSum(cur,types),b=prv.length?ptSum(prv,types):{};
+  const has=k=>types.includes(k);const T=[];
+  const tile=(l,v,d)=>T.push(`<div><span>${l}</span><b>${v}</b>${d||''}</div>`);
+  if(has('ecom')){tile('Revenue',ptE(a.rev),ptDl(a.rev,b.rev))}
+  tile('Ad spend',ptE(a.sp),ptDl(a.sp,b.sp));
+  if(has('ecom')){tile('ROAS',ptX(a.roas),ptDl(a.roas,b.roas));tile('Orders',ptN(a.o),ptDl(a.o,b.o));tile('Cost per order',a.cpp==null?'—':ptE(a.cpp),ptDl(a.cpp,b.cpp,1))}
+  if(has('leads')){tile('Leads',ptN(a.ld),ptDl(a.ld,b.ld));tile('Cost per lead',a.cpl==null?'—':ptE(a.cpl),ptDl(a.cpl,b.cpl,1))}
+  if(has('msgs')){tile('Messages',ptN(a.ms),ptDl(a.ms,b.ms));tile('Cost per message',a.cpmsg==null?'—':ptE(a.cpmsg),ptDl(a.cpmsg,b.cpmsg,1))}
+  if(has('aware')){tile('Reach',ptN(a.rc),ptDl(a.rc,b.rc));tile('Impressions',ptN(a.im),ptDl(a.im,b.im));tile('CPM',a.cpm==null?'—':ptE(a.cpm),ptDl(a.cpm,b.cpm,1))}
+  const pk=has('ecom')?'rev':has('leads')?'ld':has('msgs')?'ms':'rc';const pl={rev:'Revenue',ld:'Leads',ms:'Messages',rc:'Reach'}[pk];
+  const byDay={};cur.forEach(r=>{const x=byDay[r.d]||(byDay[r.d]={d:r.d,rows:[]});x.rows.push(r)});
+  const days=[];for(let d=f;d<=t&&days.length<400;d=addDays(d,1))days.push(d);
+  const val=d=>byDay[d]?byDay[d].rows.reduce((s,r)=>s+(r[pk]||0),0):0;const mx=Math.max(1,...days.map(val));
+  const chart=n>1&&n<=62?`<div class="ptch ptchd">${days.map((d,i)=>`<div class="ptcol" title="${esc(ptFd(d))}: ${ptN(val(d))}"><i style="height:${Math.round(val(d)/mx*100)}%"></i><span>${(n<=10||i%Math.ceil(n/8)===0)?pd(d).getDate():''}</span></div>`).join('')}</div><div class="pts" style="text-align:center">${pl}, day by day</div>`:'';
+  const list=Object.values(byDay).sort((x,y)=>y.d.localeCompare(x.d)).map(x=>{const s=ptSum(x.rows,types);
+    const main=has('ecom')?`EGP ${ptN(s.rev)} · ${ptX(s.roas)}`:has('leads')?`${ptN(s.ld)} · EGP ${ptN(s.cpl)}`:has('msgs')?`${ptN(s.ms)} · EGP ${ptN(s.cpmsg)}`:ptN(s.rc);
+    return `<div class="ptdrow"><span>${esc(ptFd(x.d))}</span><span class="pts">EGP ${ptN(s.sp)}</span><b>${main}</b></div>`}).join('');
+  const ch=(k,l)=>`<button type="button" class="ptchip ${PTR.k===k?'on':''}" data-ptr="${k}">${l}</button>`;
+  return `<section class="ptc ptdaily"><h2>📈 Daily results</h2>
+   <div class="ptchips">${ch('1','Yesterday')}${ch('7','Last 7 days')}${ch('30','Last 30 days')}${ch('tm','This month')}${ch('lm','Last month')}${ch('c','Custom')}</div>
+   ${PTR.k==='c'?`<div class="ptdates"><label><span class="pts">From</span><input type="date" data-ptrf value="${f}" max="${today()}"></label><label><span class="pts">To</span><input type="date" data-ptrt value="${t}" max="${today()}"></label></div>`:''}
+   <div class="pts" style="margin-bottom:10px">${esc(ptFd(f))}${n>1?' – '+esc(ptFd(t)):''} · <span>vs the period before</span></div>
+   ${cur.length?`<div class="ptk4">${T.join('')}</div>${chart}<details class="ptdet"><summary>Day by day</summary>${list}</details>`:`<p class="ptsub">No daily results for these dates.</p>`}
+   ${has('ecom')?`<div class="pts" style="margin-top:10px">ROAS = revenue ÷ ad spend, from our daily ads report.</div>`:''}</section>`}
+function ptMonthlyHTML(p){const A=p.ads||[];if(!A.length)return '';const ms=A.map(a=>a.m);const m=PTM&&ms.includes(PTM)?PTM:ms[ms.length-1];const i=ms.indexOf(m);const x=A[i],v=i>0?A[i-1]:{};
+  const T=[];const tile=(l,val,d)=>{T.push(`<div><span>${l}</span><b>${val}</b>${d||''}</div>`)};const E=k=>x[k]==null?null:x[k];
+  if(E('sales')!=null)tile('Store sales',ptE(x.sales),ptDl(x.sales,v.sales));
+  if(E('net')!=null)tile('Net sales after returns',ptE(x.net),ptDl(x.net,v.net));
+  if(E('spend')!=null)tile('Ad spend',ptE(x.spend),ptDl(x.spend,v.spend));
+  if(E('roas')!=null)tile('ROAS (store sales)',ptX(x.roas),ptDl(x.roas,v.roas));
+  if(E('meta')!=null&&x.spend)tile('Meta-reported ROAS',ptX(x.meta/x.spend),ptDl(x.meta/x.spend,v.meta&&v.spend?v.meta/v.spend:null));
+  if(E('orders')!=null)tile('Orders',ptN(x.orders),ptDl(x.orders,v.orders));
+  if(E('cpp')!=null)tile('Cost per order',ptE(x.cpp,2),ptDl(x.cpp,v.cpp,1));
+  if(E('aov')!=null)tile('Average order',ptE(x.aov),ptDl(x.aov,v.aov));
+  if(E('items')!=null)tile('Items sold',ptN(x.items),ptDl(x.items,v.items));
+  if(E('retPct')!=null)tile('Returns',ptN(x.retPct,1)+'%');
+  if(E('reach')!=null)tile('Reach',ptN(x.reach),ptDl(x.reach,v.reach));
+  if(E('views')!=null)tile('Views',ptN(x.views),ptDl(x.views,v.views));
+  if(E('clicks')!=null)tile('Clicks',ptN(x.clicks),ptDl(x.clicks,v.clicks));
+  if(E('ctr')!=null)tile('CTR',ptN(x.ctr,2)+'%');
+  const mx=Math.max(1,...A.map(a=>a.sales||0));
+  return `<section class="ptc ptmonthly"><h2>📊 Monthly report</h2>
+   ${A.length>1?`<select class="ptsel" data-ptm>${ms.slice().reverse().map(k=>`<option value="${k}" ${k===m?'selected':''}>${esc(ptM(k))}</option>`).join('')}</select>`:`<div class="pts" style="margin-bottom:10px">${esc(ptM(m))}</div>`}
+   ${T.length?`<div class="ptk4">${T.join('')}</div>`:'<p class="ptsub">The numbers for this month are on their way.</p>'}
+   ${i>0?`<div class="pts" style="margin-top:8px"><span>Compared with</span> ${esc(ptM(v.m))}</div>`:''}
+   ${x.note?`<div class="ptnote" style="margin-top:12px"><b>Our notes</b><p>${esc(x.note).replace(/\n/g,'<br>')}</p></div>`:''}
+   ${A.length>1&&A.some(a=>a.sales)?`<div class="ptch">${A.map(a=>`<div class="ptcol ${a.m===m?'on':''}"><i style="height:${Math.round((a.sales||0)/mx*100)}%"></i><span>${esc(ptMs(a.m))}</span></div>`).join('')}</div><div class="pts" style="text-align:center">Store sales, month by month (EGP)</div>`:''}
+   ${x.link?`<a class="ptlink" href="${esc(x.link)}" target="_blank" rel="noopener">Full monthly report ↗</a>`:''}
+   ${E('roas')!=null?`<div class="pts" style="margin-top:10px">ROAS (store sales) = all store sales in the month ÷ ad spend. Meta-reported ROAS = the sales Meta credits to the ads ÷ ad spend.</div>`:''}</section>`}
+function ptRefresh(el,which){const pt=el.closest('.pt');if(!pt||!PT_CUR)return;const sec=pt.querySelector(which==='d'?'.ptdaily':'.ptmonthly');if(!sec)return;
+  const w=document.createElement('div');w.innerHTML=which==='d'?ptDailyHTML(PT_CUR):ptMonthlyHTML(PT_CUR);const n=w.firstElementChild;if(!n)return;sec.replaceWith(n);try{if(PTL()==='ar')ptI18n(n)}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ptr]');if(!b)return;e.preventDefault();e.stopPropagation();PTR.k=b.dataset.ptr;
+  if(PTR.k==='c'&&!PTR.from){const r=ptRange('7');PTR.from=r[0];PTR.to=r[1]}ptRefresh(b,'d')},true);
+document.addEventListener('change',e=>{const el=e.target;if(!el||!el.matches)return;
+  if(el.matches('[data-ptrf],[data-ptrt]')){if(!el.value)return;if(el.hasAttribute('data-ptrf'))PTR.from=el.value;else PTR.to=el.value;ptRefresh(el,'d')}
+  else if(el.matches('[data-ptm]')){PTM=el.value;ptRefresh(el,'m')}},true);
+Object.assign(PT_AR,{"📈 Daily results": "📈 النتائج اليومية", "Yesterday": "أمس", "Last 7 days": "آخر 7 أيام", "Last 30 days": "آخر 30 يوم", "This month": "هذا الشهر", "Last month": "الشهر الماضي", "Custom": "تواريخ أخرى", "From": "من", "To": "إلى", "vs the period before": "مقارنة بالفترة السابقة", "Revenue": "الإيرادات", "ROAS": "العائد (ROAS)", "Leads": "العملاء المحتملين", "Cost per lead": "تكلفة العميل المحتمل", "Messages": "الرسائل", "Cost per message": "تكلفة الرسالة", "Reach": "الوصول", "Impressions": "مرات الظهور", "CPM": "تكلفة الألف ظهور", "Day by day": "يوم بيوم", "No daily results for these dates.": "لا توجد نتائج يومية لهذه التواريخ.", "Revenue, day by day": "الإيرادات يوم بيوم", "Leads, day by day": "العملاء المحتملين يوم بيوم", "Messages, day by day": "الرسائل يوم بيوم", "Reach, day by day": "الوصول يوم بيوم", "ROAS = revenue ÷ ad spend, from our daily ads report.": "العائد (ROAS) = الإيرادات ÷ الإنفاق الإعلاني، من تقرير الإعلانات اليومي.", "📊 Monthly report": "📊 التقرير الشهري", "Store sales": "مبيعات المتجر", "Net sales after returns": "صافي المبيعات بعد المرتجعات", "ROAS (store sales)": "العائد (مبيعات المتجر)", "Meta-reported ROAS": "العائد حسب ميتا", "Average order": "متوسط الطلب", "Items sold": "القطع المباعة", "Returns": "المرتجعات", "Views": "المشاهدات", "Clicks": "النقرات", "CTR": "نسبة النقر", "The numbers for this month are on their way.": "أرقام هذا الشهر في الطريق.", "Compared with": "مقارنة بـ", "Our notes": "ملاحظاتنا", "Store sales, month by month (EGP)": "مبيعات المتجر شهرياً (جنيه)", "ROAS (store sales) = all store sales in the month ÷ ad spend. Meta-reported ROAS = the sales Meta credits to the ads ÷ ad spend.": "العائد (مبيعات المتجر) = كل مبيعات المتجر في الشهر ÷ الإنفاق الإعلاني. العائد حسب ميتا = المبيعات التي تنسبها ميتا للإعلانات ÷ الإنفاق الإعلاني."});
+function portalHTML(p,resp,preview){resp=resp||{};PT_CUR=p;const r=k=>resp[k];const fd=d=>d?pd(d).toLocaleDateString(PTLOC(),{weekday:'short',day:'numeric',month:'short'}):'';
   const wa=t=>`https://wa.me/201011058068?text=${encodeURIComponent(t)}`;
   const respBtns=(k,label)=>`<div class="ptbtns"><a class="ptb ok" ${preview?'':`href="${wa('✅ Approved: '+label+' ('+p.client+')')}" target="_blank" rel="noopener"`}>✓ Approve</a><a class="ptb" ${preview?'':`href="${wa('✏️ Changes needed on '+label+' ('+p.client+'):\n')}" target="_blank" rel="noopener"`}>Request changes</a></div>`;
   const respBtnsOld=(k)=>{const x=r(k);if(x)return `<div class="ptok ${x.a==='ok'?'g':'o'}">${x.a==='ok'?'✓ You approved this':'✏️ You asked for changes'}${x.note?': '+esc(x.note):''} <button class="ptlink" ${preview?'disabled':''} data-pt="undo" data-k="${esc(k)}">Undo</button></div>`;
@@ -4997,11 +5078,7 @@ function portalHTML(p,resp,preview){resp=resp||{};const r=k=>resp[k];const fd=d=
     ${p.done.length?`<details class="ptdone"><summary>✓ ${p.done.length} finished this month</summary>${p.done.map(x=>`<div class="ptpi"><span class="ptst done">Done</span><b>${esc(x.title)}</b><span class="pts">${esc(x.type)}</span>${x.link?`<a class="ptlink" href="${esc(x.link)}" target="_blank" rel="noopener">View ↗</a>`:''}</div>`).join('')}</details>`:''}</section>
   ${(()=>{const ev=[...(p.shoots||[]).map(x=>({...x,k:'s'})),...(p.meets||[]).map(x=>({...x,k:'m'}))].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));return `<section class="ptc"><h2>🗓 Shoots & meetings</h2>${ev.length?ev.map(x=>`<div class="ptpi"><span class="ptst ${x.k==='s'?'wip':'you'}">${x.k==='s'?'🎬 Shoot':'🤝 Meeting'}</span><b>${fd(x.date)}${x.start?' · '+esc(x.start)+(x.end?' – '+esc(x.end):''):''}</b><span class="pts">${x.k==='m'?esc(x.title)+(x.who?' · with '+esc(x.who):''):''}${x.loc?(x.k==='m'?' · ':'')+'📍 '+esc(x.loc):''}</span>${x.link?`<a class="ptlink" href="${esc(x.link)}" target="_blank" rel="noopener">Join ↗</a>`:''}</div>`).join(''):'<p class="ptsub">No shoots or meetings booked in the next two months.</p>'}</section>`})()}
   <section class="ptc"><h2>📅 Content calendar</h2>${p.cal.length?[...new Set(p.cal.map(s=>s.date.slice(0,7)))].map(mm=>`<div class="ptsub" style="margin:10px 0 8px;font-weight:600">${esc(ptM(mm))}</div><div class="ptcal">${p.cal.filter(s=>s.date.startsWith(mm)).map(s=>`<div class="ptcd"${s.past?' style="opacity:.55"':''}><div class="ptdt">${fd(s.date)}</div><div>${s.ic} ${esc(s.f)}</div><span class="ptst ${s.st==='approved'||s.st==='scheduled'||s.st==='published'?'done':s.st==='ready'?'you':'wip'}">${esc(s.st==='todo'&&s.stage?s.stage:({todo:'Planned',ready:'Waiting for you',approved:'Approved ✓',scheduled:'Scheduled',published:'Published'})[s.st]||s.st)}</span></div>`).join('')}</div>`).join(''):'<p class="ptsub">This month’s and next month’s posts will show here.</p>'}</section>
-  ${p.ads.length?`<section class="ptc"><h2>🦊 Ad results · ${esc(ptM(last.m))}</h2><div class="ptk4">
-    <div><span>Sales from ads</span><b>${ptF(last.sales)}</b>${dl(last.sales,prev?.sales)}</div><div><span>Ad spend</span><b>${ptF(last.spend)}</b></div>
-    <div><span>Return (ROAS)</span><b>${last.roas!=null?last.roas.toFixed(1)+'x':'—'}</b>${dl(last.roas,prev?.roas)}</div><div><span>Orders</span><b>${ptF(last.orders)}</b>${dl(last.orders,prev?.orders)}</div><div><span>Cost per order</span><b>${ptF(last.cpp)}</b>${dl(last.cpp,prev?.cpp,1)}</div></div>
-    ${p.ads.length>1?`<div class="ptch">${p.ads.map(a=>`<div class="ptcol"><i style="height:${Math.round((a.sales||0)/mx*100)}%"></i><span>${esc(ptMs(a.m))}</span></div>`).join('')}</div><div class="pts" style="text-align:center">Sales from ads, month by month (EGP)</div>`:''}
-    ${last.link?`<a class="ptlink" href="${esc(last.link)}" target="_blank" rel="noopener">Full monthly report ↗</a>`:''}</section>`:''}
+  ${ptDailyHTML(p)}${ptMonthlyHTML(p)}
   ${portalBillHTML(p.bill,p.client,fd,preview)}
   ${p.cogs?`<section class="ptc"><h2>🧮 Your product costs</h2><p class="ptsub">Add what each product costs you (product, shipping, packaging, returns). We use it to know the lowest ROAS where ads still make you money, so we can scale safely.</p><button class="ptb ok" style="margin-top:12px" ${preview?'disabled':'onclick="ptCogs()"'}>Open the cost sheet</button></section>`:''}
   <section class="ptc ptct"><div class="sp"><b>Questions?</b><div class="pts">${p.am?esc(p.am)+' is your account manager.':'Your account manager is one message away.'}</div></div><a class="ptb ok" href="https://wa.me/201011058068?text=${encodeURIComponent('Hi, this is '+p.client+' ')}" target="_blank" rel="noopener">WhatsApp us</a></section>
