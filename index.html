@@ -646,7 +646,7 @@ const upcomingShoots=cid=>Object.values(S.tasks).filter(x=>x.type==='shoot'&&x.c
 /* ============ BACKEND ============ */
 const Q={};
 function queue(p,fn){const r=(Q[p]||Promise.resolve()).then(fn,fn);Q[p]=r.catch(()=>{});return r}
-function onErr(e){console.warn(e);if(e?.code==='invalid_argument'){READONLY=true;toast('You can view but not change data here. Ask the owner for Contributor/Editor access.');render()}else if(e?.code==='quota_exceeded')toast('Storage is full: '+(e.message||''));else toast('Could not save, please retry ('+(e?.code||'error')+')')}
+function onErr(e){console.warn(e);if(e?.code==='invalid_argument'){READONLY=true;toast('You can view but not change data here. Ask the boss for Contributor/Editor access.');render()}else if(e?.code==='quota_exceeded')toast('Storage is full: '+(e.message||''));else toast('Could not save, please retry ('+(e?.code||'error')+')')}
 async function put(c,id,data){if(MODE==='demo'){S[c][id]={...data,id};render();return}
   return queue(c+'/'+id,()=>DB.doc(c+'/'+id).set(data)).then(()=>true,e=>{onErr(e);return false})}
 async function upd(c,id,data){if(MODE==='demo'){S[c][id]=deepMerge(S[c][id]||{id},data);if(c==='members'&&ME&&ME.id===id)ME=S.members[id];render();return}
@@ -1150,7 +1150,7 @@ function renderView(){
   if(['boss','work'].includes(U.view))h+=goneBanner();
   if(LOADNOTE)h+=`<div class="banner warn">${esc(LOADNOTE)}</div>`;
   if(READONLY&&MODE==='live')h+=`<div class="banner warn">View-only: your changes can't be saved.</div>`;
-  if(!navOk(U.view)){v.innerHTML=h+`<div class="card">${empty('This section is not shared with you. Ask the owner if you need it.','panda')}<div style="text-align:center;margin-top:10px"><a class="btn" href="#work">Go to My Work</a></div></div>`;return}
+  if(!navOk(U.view)){v.innerHTML=h+`<div class="card">${empty('This section is not shared with you. Ask the boss if you need it.','panda')}<div style="text-align:center;margin-top:10px"><a class="btn" href="#work">Go to My Work</a></div></div>`;return}
   v.innerHTML=h+(fns[U.view]||vWork)();
 }
 
@@ -2736,7 +2736,7 @@ function todoModal(id){const t=id?pItems('todos').find(x=>x.id===id):{title:'',d
 const REQT={decision:'Decision / approval',call:'Client call or meeting',money:'Payment / budget approval',content:'Content with you',other:'Other'};
 const REQS={open:{n:'Waiting',c:'yel'},approved:{n:'Approved',c:'green'},declined:{n:'Declined',c:'red'},done:{n:'Done',c:'green'}};
 const reqs=()=>Object.values(S.requests||{}).sort((a,b)=>(b.at||0)-(a.at||0));
-function reqModal(){const on=mem(ownerId());openModal(`<h2>🙋 Ask the owner</h2><div class="small muted" style="margin:-6px 0 12px">Goes to ${esc(on?.name||'the owner')}. You get a notification when they answer.</div><form id="rqf" class="fgrid">
+function reqModal(){const on=mem(ownerId());openModal(`<h2>🙋 Ask the boss</h2><div class="small muted" style="margin:-6px 0 12px">Goes to ${esc(on?.name||'the owner')}. You get a notification when they answer.</div><form id="rqf" class="fgrid">
    <label class="f">Type<select name="type">${Object.entries(REQT).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
    <label class="f">Client <span class="tiny muted" style="display:inline">(optional)</span><select name="clientId"><option value="">— none —</option>${visClients().map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>
    <label class="f full">What do you need?<input type="text" name="title" required placeholder="e.g. Approve 5,000 EGP extra ad budget for ACE"></label>
@@ -2750,7 +2750,7 @@ function reqRespond(id){const r=S.requests[id];if(!r)return;openModal(`<h2>${esc
    <label class="f">Your answer <span class="tiny muted" style="display:inline">(optional)</span><textarea id="rqReply">${esc(r.reply||'')}</textarea></label>
    <div class="row" style="gap:8px;margin-top:12px"><span class="sp"></span><button class="btn" data-a="closeModal">Later</button><button class="btn" data-a="reqAns" data-id="${id}" data-v="declined">✕ Decline</button><button class="btn" data-a="reqAns" data-id="${id}" data-v="done">✓ Done</button><button class="btn pri" data-a="reqAns" data-id="${id}" data-v="approved">✓ Approve</button></div>`)}
 function myReqCard(){const mine=reqs().filter(r=>r.by===ME.id&&(r.status==='open'||Date.now()-(r.answeredAt||0)<14*864e5));if(isOwnerMe())return '';
-  return `<div class="card"><div class="row" style="margin-bottom:6px"><h2 class="sp" style="margin:0">🙋 Owner requests</h2><button class="btn sm" data-a="newReq">Ask the owner</button></div>
+  return `<div class="card"><div class="row" style="margin-bottom:6px"><h2 class="sp" style="margin:0">🙋 Owner requests</h2><button class="btn sm" data-a="newReq">Ask the boss</button></div>
    ${mine.length?mine.map(r=>`<div class="trow" style="cursor:default"><div class="sp" style="min-width:0"><div class="small" style="font-weight:600">${esc(r.title)}</div>${r.reply?`<div class="tiny muted">↳ ${esc(r.reply)}</div>`:''}</div><span class="chip ${REQS[r.status].c}">${REQS[r.status].n}</span></div>`).join(''):'<div class="small muted">Need a decision, an approval or the owner on a call? Ask here.</div>'}</div>`}
 
 /* ---------- Leads ---------- */
@@ -4286,7 +4286,7 @@ const NT={
  extrareq:{n:'Extra revision requested',r:['md']},clientrej:{n:'Client rejected work',r:['md']},impact:{n:'Shoot impact applied',r:['md']},
  signin:{n:'Someone links their account to a name',r:['owner']},sensitive:{n:'Client archived · member removed · package changed · roll-over · ads checklist paused',r:['owner']},
  holdcancel:{n:'Task put on hold or cancelled',r:['owner']},extraok:{n:'Extra revision approved',r:['owner']},adsrep:{n:'Ads report completed / sent',r:['owner']},
- adsdata:{n:'Ads Lab: meeting & creative requests, client files received',r:['am','mb','owner'],ess:1}, target:{n:'Target behind mid-month',r:['owner']},pkgdone:{n:'Client package fully delivered',r:['owner']},finance:{n:'Invoices to create · late clients · repeating expenses · contracts ending',r:['owner'],ess:1},reminder:{n:'Your reminders',r:['owner'],ess:1},ownreq:{n:'Someone asks the owner',r:['owner'],ess:1},leadnext:{n:'Lead next step due',r:['owner']},reqreply:{n:'The owner answered your request',r:['all'],ess:1},owntodo:{n:'A to-do from the owner',r:['all'],ess:1},card:{n:'You received a card',r:['all'],ess:1}};
+ adsdata:{n:'Ads Lab: meeting & creative requests, client files received',r:['am','mb','owner'],ess:1}, target:{n:'Target behind mid-month',r:['owner']},pkgdone:{n:'Client package fully delivered',r:['owner']},finance:{n:'Invoices to create · late clients · repeating expenses · contracts ending',r:['owner'],ess:1},reminder:{n:'Your reminders',r:['owner'],ess:1},ownreq:{n:'Someone asks the boss',r:['owner'],ess:1},leadnext:{n:'Lead next step due',r:['owner']},reqreply:{n:'The boss answered your request',r:['all'],ess:1},owntodo:{n:'A to-do from the owner',r:['all'],ess:1},card:{n:'You received a card',r:['all'],ess:1}};
 const NROLE={all:'Everyone',am:'Account Manager / Coordinator',mb:'Media Buyer',md:'Marketing Director',owner:'Owner'};
 const myRoles=()=>{const r=['all'];if(has(ME,'am'))r.push('am');if(has(ME,'mb'))r.push('mb');if(has(ME,'md'))r.push('md');if(isOwnerMe()||(MODE!=='live'&&ME?.admin))r.push('owner');return r};
 function ntOn(k){const T=NT[k];if(!T)return false;const cfg=(S.settings.main?.notif||{})[k];const roles=myRoles().filter(r=>T.r.includes(r));if(!roles.length)return false;
@@ -4465,7 +4465,7 @@ function newMenu(){openModal(`<h2>Create</h2><div class="small muted" style="mar
   <button class="card" style="cursor:pointer;text-align:left" data-a="newTask">${maskEl('monkey',1)}<h3 style="margin-top:10px">Task</h3><div class="small muted">Post, reel, story, website, campaign…</div></button>
   <button class="card" style="cursor:pointer;text-align:left" data-a="newMeeting">${maskEl('fox',1)}<h3 style="margin-top:10px">Meeting</h3><div class="small muted">Client or internal</div></button>
   <button class="card" style="cursor:pointer;text-align:left" data-a="newClient">${maskEl('panda',1)}<h3 style="margin-top:10px">Client</h3><div class="small muted">With monthly package</div></button></div>
-  ${isOwnerMe()?'':`<button class="btn" style="margin-top:12px;width:100%;justify-content:center" data-a="newReq">🙋 Ask the owner</button>`}
+  ${isOwnerMe()?'':`<button class="btn" style="margin-top:12px;width:100%;justify-content:center" data-a="newReq">🙋 Ask the boss</button>`}
   <div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn" data-a="closeModal">Close</button></div>`)}
 
 /* ============ EVENTS ============ */
