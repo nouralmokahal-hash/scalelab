@@ -3358,7 +3358,7 @@ const UGC_PL={tt:'TikTok',ig:'Instagram',fb:'Facebook'};
 const ugcPlat=c=>Array.isArray(c.plat)?c.plat:[];
 const ugcPubN=c=>ugcPlat(c).filter(k=>safeUrl((c.pub||{})[k])).length;
 /* each creator's steps: done / wait / no / na, plus "stuck" warnings */
-function ugcSteps(t,c){const pl=ugcPlat(c),u=ugcOf(t),T=today(),ago=(d,n)=>d&&addDays(d,n)<T;const S2=[];
+function ugcSteps(t,c){const pl=ugcPlat(c),u=ugcOf(t),T=today(),ago=(d,n)=>d&&addDays(d,n)<T;const S2=[];const ix=k=>WF.ugc.stages.findIndex(x=>x.k===k);const si=ix(t.stage);c={...c};if(!c.cok&&(si>ix('ca')||c.recv||safeUrl(c.video)))c.cok='ok';if(!c.ord&&(c.sent||c.recv||safeUrl(c.video)))c.ord=true;if(!c.cv&&c.rev==='ok'&&si>=ix('ra'))c.cv='ok';
   const add=(k,l,st,warn)=>S2.push({k,l,st,warn:warn||''});
   add('cok','Client OK’d creator',c.cok==='ok'?'done':c.cok==='no'?'no':'wait');
   add('ord','Order sent',c.ord?'done':'wait');
@@ -3486,7 +3486,7 @@ const plDL=()=>`<datalist id="plDL">${plDir().map(p=>`<option value="${esc(p.nam
 /* ---------- PR & UGC tracker: every creator, model and studio in one place ---------- */
 function prTrackRows(){const R=[],old=addDays(today(),-45);
   Object.values(S.tasks||{}).forEach(t=>{if(t.status==='cancelled')return;
-    if(t.type==='ugc'){const u=ugcOf(t);u.cr.forEach((c,i)=>{if(c.cok==='no')return;const st=ugcSteps(t,c);const now=ugcNow(st);const done=!now;if(done&&(t.updatedAt?new Date(t.updatedAt).toISOString().slice(0,10):today())<old)return;
+    if(t.type==='ugc'){const u=ugcOf(t);if(stageOf(t).final&&!u.cr.some(c=>'cok' in c||'plat' in c||'cv' in c))return;u.cr.forEach((c,i)=>{if(c.cok==='no')return;const st=ugcSteps(t,c);const now=ugcNow(st);const done=!now;if(done&&(t.updatedAt?new Date(t.updatedAt).toISOString().slice(0,10):today())<old)return;
       R.push({t,kind:'UGC',who:c.name||'Creator',pid:c.cid,st,now:now?now.l:'Done ✓',warn:st.filter(x=>x.warn).map(x=>x.warn),done,flags:{appr:c.cok!=='ok'||(c.rev==='ok'&&c.cv!=='ok'),prod:c.cok==='ok'&&!c.recv,late:st.some(x=>x.k==='vid'&&x.warn),pub:st.some(x=>x.k==='pub'&&x.st!=='done')&&c.cv==='ok',paid:st.some(x=>x.k==='paid'&&x.warn)}})})}
     if(t.type==='shoot'&&t.picks){Object.keys(PKK).forEach(k=>{const p=pickOf(t,k);if(!p.opts.length)return;const s2=pkState(t,k);if(s2.st==='done'&&(t.shootDate||'')<old)return;
       const st=[{k:'opt',l:p.opts.length+' options',st:'done'},{k:'pick',l:'Client pick',st:p.pick?'done':'wait'},{k:'bk',l:'Booked',st:p.booked?'done':'wait',warn:p.pick&&!p.booked&&t.shootDate&&addDays(today(),3)>=t.shootDate?'Shoot on '+fmtD(t.shootDate)+', not booked yet':''},{k:'pd',l:'Paid',st:p.paid?'done':'wait'}];
