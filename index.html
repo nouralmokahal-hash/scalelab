@@ -4748,5 +4748,72 @@ function seedDemo(){const now=Date.now(),D=36e5*24;const T=today();
 }
 boot();
 </script>
+<style>
+th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--ink)}
+th.srt::after{content:" ⇅";opacity:.3;font-size:10px}
+th.srt.asc::after{content:" ▲";opacity:1;color:var(--monkey)}th.srt.desc::after{content:" ▼";opacity:1;color:var(--monkey)}
+</style>
+<script>
+/* ===== Click any table header to sort (all tables) ===== */
+(function(){
+  const SORT={};try{Object.assign(SORT,JSON.parse(localStorage.getItem('sl_sort')||'{}'))}catch(e){}
+  const save=()=>{try{localStorage.setItem('sl_sort',JSON.stringify(SORT))}catch(e){}};
+  const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+  function heads(t){const h=t.tHead;return h&&h.rows.length?[...h.rows[h.rows.length-1].cells]:[]}
+  function key(t){const ttl=(document.getElementById('title')||{}).textContent||'';const sub=t.closest('#modal')?'modal':t.closest('#drawer')?'drawer':'view';return ttl+'|'+sub+'|'+heads(t).map(c=>c.textContent.trim()).join('¦')}
+  function val(cell){
+    if(!cell)return {t:3,v:''};
+    let s=(cell.getAttribute('data-sort')||cell.innerText||'').replace(/\s+/g,' ').trim();
+    if(!s||s==='—'||s==='-')return {t:4,v:''};
+    let m=s.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return {t:0,v:+new Date(+m[1],+m[2]-1,+m[3])};
+    m=s.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/);if(m&&MON[m[2].toLowerCase()]!=null)return {t:0,v:+new Date(+m[3],MON[m[2].toLowerCase()],+m[1])};
+    m=s.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{4})$/);if(m&&MON[m[1].toLowerCase()]!=null)return {t:0,v:+new Date(+m[2],MON[m[1].toLowerCase()],1)};
+    const c=s.replace(/EGP|ج\.?م|%|×/g,'').replace(/,/g,'').trim();
+    m=c.match(/^([+−-]?)\s*([+−-]?)\s*(\d+(?:\.\d+)?)\s*([kK])?/);
+    if(m){let n=parseFloat(m[3])*(m[4]?1000:1);if(/[−-]/.test(m[1]+m[2]))n=-n;return {t:1,v:n}}
+    return {t:2,v:s.toLowerCase()};
+  }
+  let busy=false;
+  function apply(t,st){
+    const H=heads(t);if(!H.length)return;
+    H.forEach((h,i)=>{h.classList.remove('asc','desc');if(st&&i===st.i)h.classList.add(st.d>0?'asc':'desc')});
+    [...t.tBodies].forEach(b=>{
+      const rows=[...b.rows];rows.forEach((r,i)=>{if(r.dataset.oi==null)r.dataset.oi=i});
+      const n=H.length;
+      // sortable = normal data rows; others (totals / full-width notes) stay in place at the end
+      const main=rows.filter(r=>r.cells.length>1&&!r.classList.contains('nosort')),rest=rows.filter(r=>!main.includes(r));
+      let sorted;
+      if(!st)sorted=main.slice().sort((a,b)=>a.dataset.oi-b.dataset.oi);
+      else{sorted=main.slice().sort((a,b)=>{const x=val(a.cells[st.i]),y=val(b.cells[st.i]);if(x.t===4&&y.t!==4)return 1;if(y.t===4&&x.t!==4)return -1;if(x.t!==y.t)return (x.t-y.t)*st.d;return (x.t===2?x.v.localeCompare(y.v):x.v-y.v)*st.d||a.dataset.oi-b.dataset.oi})}
+      const tot=rest.filter(r=>/^\s*(total|الإجمالي|sum)/i.test(r.innerText));const oth=rest.filter(r=>!tot.includes(r));
+      [...sorted,...oth,...tot].forEach(r=>b.appendChild(r));
+    });
+    t.dataset.srt=st?st.i+':'+st.d:'';
+  }
+  function prep(){
+    if(busy)return;busy=true;
+    try{document.querySelectorAll('#view table,#drawer table,#modal table').forEach(t=>{
+      if(t.classList.contains('itab')||t.closest('.inv,#printArea'))return;
+      const H=heads(t);if(!H.length||!t.tBodies.length)return;
+      H.forEach((h,i)=>{if(!h.textContent.trim()||h.querySelector('input,button,select')){h.classList.remove('srt');return}h.classList.add('srt');h.dataset.ci=i});
+      const k=key(t),st=SORT[k],sig=st?st.i+':'+st.d:'';
+      if(st&&(t.dataset.srt!==sig||t.dataset.rc!==String(t.tBodies[0].rows.length)))apply(t,st);
+      t.dataset.rc=String(t.tBodies[0].rows.length);
+    })}finally{busy=false}
+  }
+  document.addEventListener('click',e=>{
+    const h=e.target.closest('th.srt');if(!h)return;const t=h.closest('table');if(!t)return;
+    const i=+h.dataset.ci,k=key(t),cur=SORT[k];let st;
+    if(!cur||cur.i!==i){const v=val((t.tBodies[0]&&t.tBodies[0].rows[0]||{cells:[]}).cells[i]);st={i,d:v.t===2?1:-1}} // numbers & dates: biggest/newest first
+    else if(cur.d===(val((t.tBodies[0].rows[0]||{cells:[]}).cells[i]).t===2?1:-1))st={i,d:-cur.d};
+    else st=null;
+    if(st)SORT[k]=st;else delete SORT[k];save();busy=true;try{apply(t,st)}finally{busy=false}
+    e.stopPropagation();
+  },true);
+  let q=0;new MutationObserver(()=>{if(busy||q)return;q=requestAnimationFrame(()=>{q=0;prep()})}).observe(document.body,{childList:true,subtree:true});
+  window.addEventListener('load',prep);
+})();
+</script>
+
 </body>
 </html>
