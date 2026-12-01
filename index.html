@@ -2020,6 +2020,7 @@ function vClient(){const c=S.clients[U.clientId];if(!c||!visClientIds().has(c.id
     <div class="card"><h2>Tasks · ${fmtM(m)} & still open</h2><div class="tlist">${ts.map(t=>taskRow(t)).join('')||empty('No tasks yet.')}</div></div>
 
     ${gtCard(c)}
+    ${(isMgr(ME)||isOwnerMe()||ME.admin||has(ME,'mb'))?metaCardHTML(c):''}
     ${portalCard(c)}
    </div>
    <div class="grid">
@@ -2103,12 +2104,65 @@ let DR=null;
 function dailyModal(cid,d){const c=S.clients[cid];if(!c)return;const ex=drGet(d,cid);
   const prevB=(()=>{const p=drAll().filter(x=>x.cid===cid&&x.d<d&&x.r&&x.r.newBud!=null&&x.r.newBud!=='').sort((a,b)=>b.d.localeCompare(a.d))[0];return p?p.r.newBud:''})();
   DR={cid,d,r:ex?{...ex}:{perf:addDays(d,-1),bud:'',budAmt:'',note:'',types:cTypes(c),curBud:prevB,newBud:prevB,balance:''}};if(!DR.r.types)DR.r.types=cTypes(c);drRender()}
+/* ---------- 📊 Meta ads (read-only, via the scalelab-meta worker) ---------- */
+const META_URL='https://scalelab-meta.nour-almokahal.workers.dev';
+const metaOn=()=>!!window.SL_FB&&MODE==='live';
+const metaCan=()=>!!ME&&(isOwnerMe()||isMgr(ME)||ME.admin);
+async function metaCall(path){const tk=await firebase.auth().currentUser.getIdToken();const r=await fetch(META_URL+path,{headers:{Authorization:'Bearer '+tk}});const j=await r.json().catch(()=>({error:'Bad reply'}));if(!r.ok||j.error)throw new Error(j.error||('Error '+r.status));return j}
+const metaDocId=(m,cid)=>'m_'+m.replace('-','')+'_'+cid;
+function metaDays(cid){const o={};Object.values(S.checklist).forEach(x=>{if(x&&x.id&&x.id.startsWith('m_')&&x.c===cid&&x.md)Object.assign(o,x.md)});return o}
+function metaMatch(c,name){const f=String((c.meta||{}).filter||'').trim();if(!f)return true;const n=String(name||'').toLowerCase();return f.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).some(w=>n.includes(w))}
+async function metaSync(cid,days,M0){const c=S.clients[cid];const M=M0||(c&&c.meta);if(!M||!(M.accts||[]).length)return {ok:false,msg:'No ad account linked'};
+  const until=addDays(today(),-0),since=addDays(today(),-(days||3));const agg={};const force=M.type||'';
+  for(const act of M.accts){const j=await metaCall(`/insights?act=${encodeURIComponent(act)}&since=${since}&until=${until}`);
+    (j.rows||[]).forEach(r=>{if(!metaMatch(c,r.n))return;const t=force||r.t;const a=agg[r.d]||(agg[r.d]={sp:0,rev:0,o:0,ld:0,ms:0,rc:0,im:0,cl:0,k:{}});
+      a.sp+=r.sp;a.rev+=r.rev;a.o+=r.o;a.ld+=r.ld;a.ms+=r.ms;a.rc+=r.rc;a.im+=r.im;a.cl+=r.cl;a.k[t]=(a.k[t]||0)+r.sp})}
+  const R=v=>Math.round(v*100)/100;Object.values(agg).forEach(a=>{['sp','rev'].forEach(k=>a[k]=R(a[k]));Object.keys(a.k).forEach(k=>a.k[k]=R(a.k[k]))});
+  const byM={};Object.entries(agg).forEach(([d,a])=>{(byM[d.slice(0,7)]=byM[d.slice(0,7)]||{})[d]=a});
+  let w=0;for(const [m,dd] of Object.entries(byM)){const id=metaDocId(m,cid);const old=S.checklist[id];const days2={...((old&&old.md)||{}),...dd};
+    if(old&&JSON.stringify(old.md)===JSON.stringify(days2))continue;await put('checklist',id,{c:cid,m,md:days2,at:Date.now()});S.checklist[id]={id,c:cid,m,md:days2,at:Date.now()};w++}
+  await upd('clients',cid,{meta:{...M,syncAt:Date.now(),err:''}});return {ok:true,days:Object.keys(agg).length,w}}
+let META_RUN=false;
+async function metaAuto(force){if(!metaOn()||!metaCan()||META_RUN||LOADED.size<COLS.length)return;let last=0;try{last=+localStorage.getItem('sl_metaAt')||0}catch(e){}
+  if(!force&&Date.now()-last<3*3600e3)return;META_RUN=true;try{localStorage.setItem('sl_metaAt',Date.now())}catch(e){}
+  for(const c of Object.values(S.clients)){const M=c.meta;if(!M||!(M.accts||[]).length||c.status==='paused')continue;
+    const first=!Object.values(S.checklist).some(x=>x&&x.id&&x.id.startsWith('m_')&&x.c===c.id);
+    try{await metaSync(c.id,first?92:4)}catch(e){try{await upd('clients',c.id,{meta:{...M,err:String(e.message||e).slice(0,200),errAt:Date.now()}})}catch(x){}}}
+  META_RUN=false}
+setInterval(()=>{try{metaAuto()}catch(e){}},15*60e3);setTimeout(()=>{try{metaAuto()}catch(e){}},25e3);
+function metaCardHTML(c){const M=c.meta||{};const ac=M.accts||[];const can=metaCan();
+  if(!metaOn())return `<div class="card"><h2>📊 Meta ads</h2><p class="small muted">Meta ads connect on the website version of the OS.</p></div>`;
+  const D=metaDays(c.id);const ds=Object.keys(D).sort();const last=ds[ds.length-1];const y=last?D[last]:null;
+  return `<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="sp" style="margin:0">📊 Meta ads</h2>${can?`<button class="btn sm" data-a="metaLink" data-id="${c.id}">${ac.length?'Edit link':'Link ad account'}</button>`:''}${ac.length&&can?`<button class="btn sm pri" data-a="metaSyncNow" data-id="${c.id}">↻ Sync now</button>`:''}</div>
+   ${ac.length?`<div class="small" style="margin-bottom:6px">${ac.map(a=>`<span class="chip blue">${esc((M.names||{})[a]||a)}</span>`).join(' ')}</div>
+   <div class="tiny muted">${M.filter?`Only campaigns with: <b>${esc(M.filter)}</b> · `:''}${M.type?`Counted as <b>${esc(CTYPES[M.type]?.s||M.type)}</b> · `:'Type from each campaign’s objective · '}${M.syncAt?'Last sync '+fmtT(M.syncAt):'Not synced yet'}</div>
+   ${M.err?`<div class="tiny" style="color:var(--red);margin-top:6px">⚠ ${esc(M.err)}</div>`:''}
+   ${y?`<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><span class="tiny muted" style="width:100%">Latest day (${fmtD(last)})</span>${[['Spend',fmtN(y.sp)],['Purchases',fmtN(y.o)],['Revenue',fmtN(y.rev)],['ROAS',y.k.ecom?(y.rev/y.k.ecom).toFixed(2)+'x':'—'],['Leads',fmtN(y.ld)],['Messages',fmtN(y.ms)]].filter(([l,v])=>!(['Leads','Messages'].includes(l)&&v==='0')).map(([l,v])=>`<div class="card stat" style="flex:1;min-width:90px;padding:10px"><div class="n" style="font-size:17px">${v}</div><div class="l">${l}</div></div>`).join('')}</div>`:''}`
+   :`<p class="small muted">Link this client’s Meta ad account so daily results fill in by themselves.</p>`}</div>`}
+async function metaLinkModal(cid){const c=S.clients[cid];const M=c.meta||{};openModal(`<h2>📊 Link Meta ad account · ${esc(c.name)}</h2><div id="mlBody" class="small muted">Loading ad accounts from Meta…</div>`);
+  let A=[];try{A=(await metaCall('/accounts')).accounts||[]}catch(e){$('#mlBody').innerHTML=`<span style="color:var(--red)">Could not reach Meta: ${esc(e.message)}</span>`;return}
+  const nm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g,'');const cn=nm(c.name);
+  const sug=new Set((M.accts||[]).length?M.accts:A.filter(a=>cn&&(nm(a.name).includes(cn.slice(0,5))||nm(a.biz).includes(cn.slice(0,5)))).map(a=>a.id));
+  A.sort((a,b)=>(sug.has(b.id)-sug.has(a.id))||a.name.localeCompare(b.name));
+  $('#mlBody').outerHTML=`<p class="small muted">Tick this client’s ad account(s). ${A.length} accounts are visible to Scale Lab OS.</p>
+   <input id="mlQ" placeholder="Search accounts" style="margin:8px 0">
+   <div id="mlList" style="max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px">${A.map(a=>`<label class="row small" style="gap:8px;padding:6px;border-bottom:1px solid var(--line)" data-n="${esc((a.name+' '+a.biz+' '+a.id).toLowerCase())}"><input type="checkbox" style="width:auto" value="${esc(a.id)}" data-name="${esc(a.name)}" ${sug.has(a.id)?'checked':''}><span class="sp">${esc(a.name)}${a.biz?` <span class="tiny muted">· ${esc(a.biz)}</span>`:''}</span><span class="tiny muted">${esc(a.id.replace('act_',''))}</span></label>`).join('')||'<div class="muted small" style="padding:8px">No accounts. Give the Scale Lab OS Reports system user access in Business settings.</div>'}</div>
+   <label class="f" style="margin-top:12px">Only campaigns whose name contains (optional, separate with commas)<input id="mlF" value="${esc(M.filter||'')}" placeholder="e.g. DMA German"></label>
+   <label class="f">Count results as<select id="mlT"><option value="">Auto (from each campaign’s objective)</option>${CTK.map(k=>`<option value="${k}" ${M.type===k?'selected':''}>${esc(CTYPES[k].s)}</option>`).join('')}</select></label>
+   <div class="row" style="margin-top:12px"><span class="sp"></span>${(M.accts||[]).length?'<button class="btn" id="mlOff">Unlink</button>':''}<button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" id="mlOk">Save & sync</button></div>`;
+  $('#mlQ').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#mlList label').forEach(l=>l.style.display=l.dataset.n.includes(q)?'':'none')};
+  if($('#mlOff'))$('#mlOff').onclick=async()=>{await upd('clients',cid,{meta:{accts:[],names:{},filter:'',type:''}});closeModal();toast('Unlinked')};
+  $('#mlOk').onclick=async()=>{const ch=[...document.querySelectorAll('#mlList input:checked')];if(!ch.length)return toast('Tick at least one ad account');
+    const names={};ch.forEach(x=>names[x.value]=x.dataset.name);const nM={...M,accts:ch.map(x=>x.value),names,filter:$('#mlF').value.trim(),type:$('#mlT').value};
+    $('#mlOk').disabled=true;$('#mlOk').textContent='Syncing…';await upd('clients',cid,{meta:nM});
+    try{const r=await metaSync(cid,92,nM);closeModal();toast(`Synced ${r.days} days from Meta`)}catch(e){closeModal();toast('Saved. Sync failed: '+e.message)}}}
+
 function drRender(){const {cid,d,r}=DR;const c=S.clients[cid];const ex=drGet(d,cid);const ed=canDaily();const sent=ckGet(d,cid);const types=r.types;const dis=ed?'':'disabled';
   const inp=(k,l,st)=>`<label class="f">${l}<input type="number" step="${st}" min="0" id="dr_${k}" value="${esc(r[k]??'')}" ${dis} oninput="drPrev()"></label>`;
   const split=!!r.split&&types.length>1;
   openModal(`<div class="row" style="margin-bottom:6px"><h2 class="sp" style="margin:0">🦊 Daily report · ${esc(c.name)}</h2><button class="btn sm" onclick="closeModal()">✕</button></div>
    <div class="tiny muted" style="margin-bottom:12px">For the update sent on ${pd(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}${ex?` · filled by ${esc(mname(ex.by))} ${fmtT(ex.at)}`:''}${sent?` · <b style="color:var(--green)">sent ✓</b>`:''}</div>
-   <div class="row" style="gap:6px;margin-bottom:12px;flex-wrap:wrap"><span class="small muted">Report type:</span>${CTK.map(k=>`<button class="btn sm ${types.includes(k)?'pri':''}" ${ed?`data-a="drType" data-v="${k}"`:'disabled'}>${esc(CTYPES[k].s)}</button>`).join('')}${(c.campTypes||[]).length?'':'<span class="tiny muted">Not set for this client yet, E-commerce assumed</span>'}</div>
+   ${ed&&(c.meta||{}).accts&&(c.meta||{}).accts.length?`<div class="row" style="gap:8px;margin-bottom:10px"><button class="btn sm pri" onclick="drMeta()">⚡ Fill numbers from Meta</button><span class="tiny muted">Uses the performance date below</span></div>`:''}<div class="row" style="gap:6px;margin-bottom:12px;flex-wrap:wrap"><span class="small muted">Report type:</span>${CTK.map(k=>`<button class="btn sm ${types.includes(k)?'pri':''}" ${ed?`data-a="drType" data-v="${k}"`:'disabled'}>${esc(CTYPES[k].s)}</button>`).join('')}${(c.campTypes||[]).length?'':'<span class="tiny muted">Not set for this client yet, E-commerce assumed</span>'}</div>
    <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start" id="drGrid">
     <div>
      <label class="f">Performance date<input type="date" id="dr_perf" value="${esc(r.perf||'')}" ${dis} oninput="drPrev()"></label>
@@ -2129,6 +2183,8 @@ function drRender(){const {cid,d,r}=DR;const c=S.clients[cid];const ex=drGet(d,c
   const g=$('#drGrid');if(g&&innerWidth<700)g.style.gridTemplateColumns='1fr';drPrev()}
 function drRead(){if(!DR)return null;const r=DR.r;['perf','note',...NUMF,'balance','curBud','newBud',...CTK.map(k=>'sp_'+k)].forEach(k=>{const e=$('#dr_'+k);if(e)r[k]=e.value});
   if(r.curBud!==''&&r.curBud!=null&&r.newBud!==''&&r.newBud!=null){const dlt=Number(r.newBud)-Number(r.curBud);r.bud=dlt>0?'up':dlt<0?'down':'';r.budAmt=Math.abs(dlt)}return r}
+window.drMeta=async()=>{const r=drRead();const d=r.perf||addDays(DR.d,-1);let D=metaDays(DR.cid)[d];if(!D&&metaOn()){try{await metaSync(DR.cid,4)}catch(e){}D=metaDays(DR.cid)[d]}if(!D)return toast('No Meta numbers for '+fmtD(d)+' yet');
+  const T=Object.keys(D.k||{}).filter(k=>D.k[k]>0);if(T.length)r.types=CTK.filter(k=>T.includes(k));r.perf=d;r.split=r.types.length>1;r.spend=D.sp;r.types.forEach(k=>r['sp_'+k]=(D.k||{})[k]||0);r.rev=D.rev;r.orders=D.o;r.leads=D.ld;r.msgs=D.ms;r.reach=D.rc;r.impr=D.im;drRender();toast('Filled from Meta ✓ Check, then add your note')};
 window.drSplit=v=>{const r=drRead();r.split=v;if(v&&r.spend&&!r.types.some(k=>r['sp_'+k]))r['sp_'+r.types[0]]=r.spend;drRender()};
 window.drPrev=function(){const r=drRead();if(!r)return;const c=S.clients[DR.cid];const x=drCalc(r,r.types);const T=r.types;
   const box=(v,l)=>`<div class="card stat" style="flex:1;min-width:90px;padding:10px"><div class="n" style="font-size:18px">${v}</div><div class="l">${l}</div></div>`;const f2=v=>v==null?'—':n2(v);
@@ -4625,6 +4681,8 @@ const A={
   rpType:el=>{U.rp={...U.rp,type:el.dataset.v};render()},
   rpCopy:async()=>{try{await navigator.clipboard.writeText(U.rpSummary||'');toast('Summary copied')}catch(e){toast('Could not copy on this device')}},
   ptPreview:el=>ptPreview(el.dataset.id),
+  metaLink:el=>metaLinkModal(el.dataset.id),
+  metaSyncNow:async el=>{el.disabled=true;el.textContent='Syncing…';try{const r=await metaSync(el.dataset.id,7);toast(`Synced ${r.days} days from Meta`)}catch(e){toast('Sync failed: '+e.message)}render()},
   mqBook:el=>{const c=S.clients[el.dataset.id];const q=c&&(S.creq||{})[c.portalUid];const x=((q&&q.mq)||[]).find(y=>y.id===el.dataset.q);if(!x)return;const st={'Morning (10 AM – 1 PM)':['11:00','12:00'],'Afternoon (1 – 5 PM)':['14:00','15:00'],'Evening (5 – 8 PM)':['18:00','19:00']}[x.slot]||['12:00','13:00'];
     upd('clients',c.id,{mreqSt:{...(c.mreqSt||{}),[x.id]:{st:'booked',at:Date.now(),by:ME.id}}});meetingModal(null,{client:c.id,title:`${x.reason} · ${c.name}`,notes:`Requested from the portal (${x.mode}):\n${x.why}`,date:x.date,start:st[0],end:st[1]})},
   mqMark:el=>{const c=S.clients[el.dataset.id];if(!c)return;upd('clients',c.id,{mreqSt:{...(c.mreqSt||{}),[el.dataset.q]:{st:el.dataset.st,at:Date.now(),by:ME.id}}});toast(el.dataset.st==='booked'?'Marked as booked':'Declined. Let them know on WhatsApp')},
@@ -4925,10 +4983,12 @@ function buildPortal(cid){const c=S.clients[cid];if(!c)return null;const m=curMo
   const reps=Object.values(S.tasks).filter(t=>t.type==='mbreport'&&t.clientId===cid&&t.status!=='cancelled'&&t.month&&(stageOf(t).final||stageOf(t).k==='sent')).sort((a,b)=>a.month.localeCompare(b.month)).slice(-12)
     .map(t=>{const r=repCalc(t.rep);const ch=(t.rep||{}).ch||{};const ms=Object.values(ch).map(x=>RN(x&&x.sales)).filter(v=>v!=null);const rd=v=>v==null?null:Math.round(v*100)/100;return {m:t.month,spend:rd(r.spend),sales:rd(r.gross),net:rd(r.net),retPct:r.retPct,roas:rd(r.roas),meta:ms.length?rd(ms.reduce((a,b)=>a+b,0)):null,orders:r.orders,cpp:rd(r.cpp),aov:rd(r.aov),items:r.items,reach:r.reach,views:r.views,clicks:r.clicks,ctr:r.ctr,note:String((t.rep||{}).reachNote||'').slice(0,800),link:safeUrl(t.finalLink)}});
   const dFrom=addDays(T,-400);const daily=drAll().filter(x=>x.cid===cid&&x.r).map(x=>{const r=x.r;const z=drCalc(r);const o={d:r.perf||x.d,ty:z.types,sp:Math.round(z.sp*100)/100,rev:z.rev,o:z.o,ld:z.leads,ms:z.msgs,rc:z.reach,im:z.impr};if(z.split){o.sk={};z.types.forEach(k=>o.sk[k]=Number(r['sp_'+k])||0)}return o}).filter(x=>x.d>=dFrom).sort((a,b)=>a.d.localeCompare(b.d));
-  return {v:1,shoots,meets,cogs:gtBiz(cid)==='ecom'?1:0,client:c.name,m,mLabel:fmtM(m),am:mname(recAm(c))!=='—'?mname(recAm(c)):'',
+  const MD=metaDays(cid);const mRows=Object.entries(MD).filter(([d])=>d>=dFrom&&d<T).map(([d,a])=>({d,ty:Object.keys(a.k||{}),sp:a.sp,rev:a.rev,o:a.o,ld:a.ld,ms:a.ms,rc:a.rc,im:a.im,sk:a.k||{},src:'m'}));if(mRows.length){const md=new Set(mRows.map(x=>x.d));for(let i=daily.length-1;i>=0;i--)if(md.has(daily[i].d))daily.splice(i,1);daily.push(...mRows);daily.sort((a,b)=>a.d.localeCompare(b.d))}
+  const dsrc=mRows.length?'meta':'';const dty=[...new Set([...cTypes(c),...mRows.flatMap(x=>x.ty)])];
+  return {v:1,dsrc,shoots,meets,cogs:gtBiz(cid)==='ecom'?1:0,client:c.name,m,mLabel:fmtM(m),am:mname(recAm(c))!=='—'?mname(recAm(c)):'',
     deliv:d.rows.filter(r=>r.target||r.done).map(r=>({u:WF[r.k].unit,mask:WF[r.k].mask,done:r.done,target:r.target,wip:r.wip})),
     delivM:(()=>{const o={};for(let i=5;i>=0;i--){const mm=addMonth(m,-i);if(c.since&&mm<String(c.since).slice(0,7))continue;const dd=delivery(cid,mm);const rows=dd.rows.filter(r=>r.target||r.done).map(r=>({u:WF[r.k].unit,mask:WF[r.k].mask,done:r.done,target:r.target,wip:mm===m?r.wip:0}));const items=Object.values(S.tasks).filter(t=>t.clientId===cid&&PT_TYPES.includes(t.type)&&t.status!=='cancelled'&&stageOf(t).final&&(t.month||'')===mm).map(t=>({title:t.title,type:WF[t.type]?.n||t.type,link:safeUrl(t.finalLink)})).slice(0,60);if(rows.length||items.length||mm===m)o[mm]={rows,items}}return o})(),
-    waiting,pipeline,done,cal,shoot,ads:reps,mqs:c.mreqSt||{},onbOn:!!c.portalOnb,biz:gtBiz(cid),daily,dtypes:cTypes(c),note:c.portalNote||'',noteAt:c.portalNoteAt||0}}
+    waiting,pipeline,done,cal,shoot,ads:reps,mqs:c.mreqSt||{},onbOn:!!c.portalOnb,biz:gtBiz(cid),daily,dtypes:dty.length?CTK.filter(k=>dty.includes(k)):cTypes(c),note:c.portalNote||'',noteAt:c.portalNoteAt||0}}
 const ptHash=o=>{try{return JSON.stringify(o)}catch(e){return ''}};
 async function portalSync(force){if((MODE!=='live'&&!window.PT_TEST)||READONLY||!ME||!(isMgr(ME)||isOwnerMe()||ME.admin))return;if(LOADED.size<COLS.length)return;
   for(const c of Object.values(S.clients)){if(!c.portalUid)continue;const o=buildPortal(c.id);if(!o)continue;const h=ptHash(o);if(!force&&PORTAL_SYNC[c.id]===h)continue;
@@ -5079,7 +5139,7 @@ function ptDailyHTML(p){const D=p.daily||[];if(!D.length)return '';const types=p
    ${PTR.k==='c'?`<div class="ptdates"><label><span class="pts">From</span><input type="date" data-ptrf value="${f}" max="${today()}"></label><label><span class="pts">To</span><input type="date" data-ptrt value="${t}" max="${today()}"></label></div>`:''}
    <div class="pts" style="margin-bottom:10px">${esc(ptFd(f))}${n>1?' – '+esc(ptFd(t)):''} · <span>vs the period before</span></div>
    ${cur.length?`<div class="ptk4">${T.join('')}</div>${chart}<details class="ptdet"><summary>Day by day</summary>${list}</details>`:`<p class="ptsub">No daily results for these dates.</p>`}
-   ${has('ecom')?`<div class="pts" style="margin-top:10px">ROAS = revenue ÷ ad spend, from our daily ads report.</div>`:''}</section>`}
+   ${has('ecom')?`<div class="pts" style="margin-top:10px">${p.dsrc==='meta'?'Numbers come straight from Meta Ads. ROAS = sales Meta credits to your ads ÷ ad spend.':'ROAS = revenue ÷ ad spend, from our daily ads report.'}</div>`:''}</section>`}
 function ptMonthlyHTML(p){const A=p.ads||[];if(!A.length)return '';const ms=A.map(a=>a.m);const m=PTM&&ms.includes(PTM)?PTM:ms[ms.length-1];const i=ms.indexOf(m);const x=A[i],v=i>0?A[i-1]:{};
   const T=[];const tile=(l,val,d)=>{T.push(`<div><span>${l}</span><b>${val}</b>${d||''}</div>`)};const E=k=>x[k]==null?null:x[k];
   if(E('sales')!=null)tile('Store sales',ptE(x.sales),ptDl(x.sales,v.sales));
@@ -5188,6 +5248,7 @@ document.addEventListener('click',async e=>{const s=e.target.closest&&e.target.c
   const b=e.target.closest&&e.target.closest('[data-onbgo]');if(!b||b.disabled)return;e.preventDefault();e.stopPropagation();const sec=b.closest('.ptonb');
   if(!sec.querySelector('[data-onb],[data-onbs]')){PTO.step=+b.dataset.onbgo;portalRender();return}
   b.disabled=true;try{await ptOnbSave(sec,+b.dataset.onbgo)}catch(err){b.disabled=false;alertBox(PTL()==='ar'?'لم يتم الحفظ، حاول مرة أخرى.':'Not saved, please try again')}},true);
+Object.assign(PT_AR,{'Numbers come straight from Meta Ads. ROAS = sales Meta credits to your ads ÷ ad spend.':'الأرقام مأخوذة مباشرة من إعلانات ميتا. العائد (ROAS) = المبيعات التي تنسبها ميتا لإعلاناتك ÷ الإنفاق الإعلاني.'});
 Object.assign(PT_AR,{'🚀 Getting started':'🚀 لنبدأ','✅ Getting started':'✅ لنبدأ','Thank you! Your answers are with your account manager.':'شكراً لك! إجاباتك وصلت لمسؤول حسابك.','Review or edit your answers':'مراجعة أو تعديل إجاباتك',
  'A few questions so we can plan and launch faster. Your answers save as you go.':'بعض الأسئلة لنخطط ونطلق أسرع. إجاباتك تُحفظ أثناء التقدم.','Step':'خطوة','Back':'رجوع','Save & next':'حفظ والتالي','Send to Scale Lab':'إرسال إلى Scale Lab','🧮 Open the cost sheet':'🧮 افتح جدول التكاليف',
  'Done':'تم','Not yet':'ليس بعد','Need help':'أحتاج مساعدة','Same day':'نفس اليوم','Within 24 hours':'خلال 24 ساعة','2–3 days':'2–3 أيام','Within 1 hour':'خلال ساعة','Next day':'اليوم التالي',
