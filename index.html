@@ -2138,7 +2138,7 @@ function metaGroupMsg(cid,d){const c=S.clients[cid];const D=metaDays(cid)[d];con
   return parts.length?`Daily Performance — ${dl}\n\nClient Name: ${c.name}\n\n\n`+parts.join('\n\n\n\n'):''}
 async function metaGroupCopy(cid,d){let t=metaGroupMsg(cid,d);if(!t&&metaOn()){try{await metaSync(cid,4)}catch(e){}t=metaGroupMsg(cid,d)}if(!t)return toast('No Meta numbers for '+fmtD(d)+' yet');try{await navigator.clipboard.writeText(t);toast('Branch report copied ✓ Paste it in WhatsApp')}catch(e){alertBox('<pre style="white-space:pre-wrap">'+esc(t)+'</pre>')}}
 let META_RUN=false;
-const metaCut=()=>{const d=new Date();d.setHours(2,0,0,0);if(Date.now()<d.getTime())d.setDate(d.getDate()-1);return d.getTime()};
+const metaCut=()=>{const n=Date.now();const a=new Date();a.setHours(2,0,0,0);const m=new Date();m.setHours(0,10,0,0);if(n>=a.getTime())return a.getTime();if(n>=m.getTime())return m.getTime();a.setDate(a.getDate()-1);return a.getTime()};
 async function metaAuto(force){if(!metaOn()||!metaCan()||META_RUN||LOADED.size<COLS.length)return;try{await metaBal()}catch(e){}const cut=metaCut();
   const due=Object.values(S.clients).filter(c=>c.meta&&(c.meta.accts||[]).length&&c.status!=='paused'&&(force||!(c.meta.syncAt>=cut||c.meta.errAt>=cut)));if(!due.length)return;META_RUN=true;
   for(const c of due){const M=c.meta;
@@ -2151,7 +2151,7 @@ function metaCardHTML(c){const M=c.meta||{};const ac=M.accts||[];const can=metaC
   const D=metaDays(c.id);const ds=Object.keys(D).sort();const last=ds[ds.length-1];const y=last?D[last]:null;
   return `<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="sp" style="margin:0">📊 Meta ads</h2>${can?`<button class="btn sm" data-a="metaLink" data-id="${c.id}">${ac.length?'Edit link':'Link ad account'}</button>`:''}${ac.length&&can?`<button class="btn sm pri" data-a="metaSyncNow" data-id="${c.id}">↻ Sync now</button>`:''}${(M.groups||[]).length?`<button class="btn sm" onclick="metaGroupCopy('${c.id}',addDays(today(),-1))">📋 Yesterday’s branch report</button>`:''}</div>
    ${ac.length?`<div class="small" style="margin-bottom:6px">${ac.map(a=>`<span class="chip blue">${esc((M.names||{})[a]||a)}</span>`).join(' ')}</div>
-   ${(M.groups||[]).length?`<div class="tiny muted" style="margin-bottom:4px">Separate report for: ${M.groups.map(g=>`<b>${esc(g.n)}</b>`).join(', ')}</div>`:''}<div class="tiny muted">${M.filter?`Only campaigns with: <b>${esc(M.filter)}</b> · `:''}${M.type?`Counted as <b>${esc(CTYPES[M.type]?.s||M.type)}</b> · `:'Type from each campaign’s objective · '}${M.syncAt?'Last sync '+fmtT(M.syncAt):'Not synced yet'} · updates daily after 2:00 AM</div>
+   ${(M.groups||[]).length?`<div class="tiny muted" style="margin-bottom:4px">Separate report for: ${M.groups.map(g=>`<b>${esc(g.n)}</b>`).join(', ')}</div>`:''}<div class="tiny muted">${M.filter?`Only campaigns with: <b>${esc(M.filter)}</b> · `:''}${M.type?`Counted as <b>${esc(CTYPES[M.type]?.s||M.type)}</b> · `:'Type from each campaign’s objective · '}${M.syncAt?'Last sync '+fmtT(M.syncAt):'Not synced yet'} · updates after midnight and again after 2:00 AM</div>
    ${M.err?`<div class="tiny" style="color:var(--red);margin-top:6px">⚠ ${esc(M.err)}</div>`:''}
    ${balHTML(c)}${y?`<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><span class="tiny muted" style="width:100%">Latest day (${fmtD(last)})</span>${[['Spend',fmtN(y.sp)],['Purchases',fmtN(y.o)],['Revenue',fmtN(y.rev)],['ROAS',y.k.ecom?(y.rev/y.k.ecom).toFixed(2)+'x':'—'],['Leads',fmtN(y.ld)],['Messages',fmtN(y.ms)],['Impressions',fmtN(y.im)],['Reach',fmtN(y.rc)],['CTR',y.im?(y.cl/y.im*100).toFixed(2)+'%':'—']].filter(([l,v])=>!(['Leads','Messages'].includes(l)&&v==='0')).map(([l,v])=>`<div class="card stat" style="flex:1;min-width:90px;padding:10px"><div class="n" style="font-size:17px">${v}</div><div class="l">${l}</div></div>`).join('')}</div>`:''}`
    :`<p class="small muted">Link this client’s Meta ad account so daily results fill in by themselves.</p>`}</div>`}
@@ -5277,7 +5277,7 @@ function ptDailyHTML(p){const D=p.daily||[];if(!D.length)return '';const types=p
   if(has('ecom')){tile('ROAS',ptX(a.roas),ptDl(a.roas,b.roas));tile('Orders',ptN(a.o),ptDl(a.o,b.o));tile('Cost per order',a.cpp==null?'—':ptE(a.cpp),ptDl(a.cpp,b.cpp,1))}
   if(has('leads')){tile('Leads',ptN(a.ld),ptDl(a.ld,b.ld));tile('Cost per lead',a.cpl==null?'—':ptE(a.cpl),ptDl(a.cpl,b.cpl,1))}
   if(has('msgs')){tile('Messages',ptN(a.ms),ptDl(a.ms,b.ms));tile('Cost per message',a.cpmsg==null?'—':ptE(a.cpmsg),ptDl(a.cpmsg,b.cpmsg,1))}
-  if(has('aware')){tile('Reach',ptN(a.rc),ptDl(a.rc,b.rc));tile('Impressions',ptN(a.im),ptDl(a.im,b.im));tile('CPM',a.cpm==null?'—':ptE(a.cpm),ptDl(a.cpm,b.cpm,1))}
+  if(has('aware')&&a.k.aware>0){tile('Reach',ptN(a.rc),ptDl(a.rc,b.rc));tile('Impressions',ptN(a.im),ptDl(a.im,b.im));tile('CPM',a.cpm==null?'—':ptE(a.cpm),ptDl(a.cpm,b.cpm,1))}
   else if(p.dsrc==='meta'&&a.im){tile('Impressions',ptN(a.im),ptDl(a.im,b.im));tile('Reach',ptN(a.rc),ptDl(a.rc,b.rc))}
   if(p.dsrc==='meta'&&a.ctr!=null)tile('CTR',ptN(a.ctr,2)+'%',ptDl(a.ctr,b.ctr));
   const pk=has('ecom')?'rev':has('leads')?'ld':has('msgs')?'ms':'rc';const pl={rev:'Revenue',ld:'Leads',ms:'Messages',rc:'Reach'}[pk];
