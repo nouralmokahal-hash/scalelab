@@ -2225,7 +2225,7 @@ function creAgg(src,f,t){const kd=src.kd||{};const o={};
 function creFat(src,id,Y){const kd=src.kd||{};const sum=(f,t)=>{const s={sp:0,im:0,cl:0,lc:0,o:0,rev:0,ld:0,ms:0,v3:0};for(let d=f;d<=t;d=addDays(d,1)){const v=(kd[d]||{})[id];if(v)v.forEach((n,i)=>s[CRK_[i]]=(s[CRK_[i]]||0)+n)}return s};
   const L=sum(addDays(Y,-2),Y),P=sum(addDays(Y,-9),addDays(Y,-3));const a=(src.ads||{})[id]||{};const fq=(src.f7||{})[id]||0;const R=[];let sc=0;
   if(!(L.sp>0))return {k:'off',r:[],fq};
-  const ok=L.im>=1500&&P.im>=3000;const pc=(x,y)=>y?((x-y)/y*100):0;
+  const ok=L.im>=600&&P.im>=1200;const pc=(x,y)=>y?((x-y)/y*100):0;
   if(ok){const cl=x=>x.lc||x.cl;const cL=cl(L)/L.im,cP=cl(P)/P.im;const dc=pc(cL,cP);if(cP&&dc<=-20){sc++;R.push(`CTR down ${Math.round(-dc)}%`)}
     if(a.vid&&P.v3){const dh=pc(L.v3/L.im,P.v3/P.im);if(dh<=-15){sc++;R.push(`Hook rate down ${Math.round(-dh)}%`)}}
     const dm=pc(L.sp/L.im,P.sp/P.im);if(dm>=25){sc++;R.push(`CPM up ${Math.round(dm)}%`)}
