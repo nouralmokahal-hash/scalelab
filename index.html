@@ -5009,7 +5009,7 @@ function buildPortalBill(cid){const c=S.clients[cid];if(!c||c.portalBill===false
   let next=null;const b=effBill(cid);if(b&&mLines(b).length&&!pausedC(cid)){let m=curMonth();for(let k=0;k<4;k++,m=addMonth(m,1)){if(!billOn(b,m)||invSkip(cid,m))continue;if(fInvs().some(i=>i.clientId===cid&&i.month===m&&i.status!=='cancelled'))continue;
     const ls=mLines(b);const fixed=ls.filter(l=>!/^pct/.test(l.kind||'')).reduce((n,l)=>n+lTot({...l,qty:l.qty||1,price:l.price??l.amount}),0);const pct=ls.some(l=>/^pct/.test(l.kind||''));
     const [y,mo]=m.split('-').map(Number);next={m,date:b.timing==='end'?`${m}-${String(dim(y,mo)).padStart(2,'0')}`:`${m}-01`,amount:Math.round(fixed),pct};break}}
-  const pays=fPays().filter(p=>p.clientId===cid&&!p.deleted).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,6).map(p=>({date:p.date||'',amount:Number(p.amount)||0,for:(p.alloc||[]).map(a=>(fInvs().find(i=>i.id===a.inv)||{}).no).filter(Boolean).join(', ')}));
+  const pays=fPays().filter(p=>p.clientId===cid&&!p.deleted).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,6).map(p=>{const iv=(p.alloc||[]).map(a=>fInvs().find(i=>i.id===a.inv)).filter(Boolean);return {date:p.date||'',amount:Number(p.amount)||0,for:iv.map(i=>i.no).filter(Boolean).join(', '),ms:[...new Set(iv.map(i=>iMonth(i)||i.month).filter(Boolean))].sort()}});
   return {open,next,pays,owed:Math.round(open.reduce((n,x)=>n+x.left,0))}}
 const PTB_SYNC={};
 async function portalBillSync(force){if((MODE!=='live'&&!window.PT_TEST)||READONLY||!isOwnerMe())return;
@@ -5086,6 +5086,7 @@ const PT_AR={
  'Sitemap & Content':'هيكل الموقع والمحتوى','Brand Guidelines':'دليل الهوية','Audit':'مراجعة','Delivered ✓':'تم التسليم ✓','Campaign ended':'انتهت الحملة','Weekly review':'مراجعة أسبوعية','Kickoff meeting: access & financial model':'اجتماع البداية: الصلاحيات والنموذج المالي','Launch New Test (ad set)':'إطلاق اختبار جديد','Send update to client':'إرسال تحديث','Team Presentation':'عرض الفريق','Internal review':'مراجعة داخلية','Caption needed':'مخطط','Caption ready':'بانتظار ردك','Client approved':'تمت الموافقة ✓'
 };
 const PT_RX=[
+ [/^Covers (.+)$/,'عن شهر $1'],
  [/^Hi (.+) 👋$/,'أهلاً $1 👋'],[/^due (.+)$/,'التسليم $1'],[/^· (\d+) in progress$/,'· $1 قيد التنفيذ'],[/^✓ (\d+) finished this month$/,'✓ $1 تم إنجازها هذا الشهر'],
  [/^(.+) is your account manager\.$/,'$1 هو مسؤول حسابك.'],[/^Updated (.+)$/,(m,a)=>'آخر تحديث '+(PT_AR[a]||a)],[/^with (.+)$/,'مع $1'],
  [/^EGP (.+) due$/,'EGP $1 مستحقة'],[/^Overdue since (.+)$/,'متأخرة منذ $1'],[/^Due (.+)$/,'تستحق $1'],[/^Issued (.+)$/,'صدرت $1'],[/^On (.+)$/,'في $1'],[/^of (.+)$/,'من $1'],[/^For (.+)$/,'عن $1'],
@@ -5324,7 +5325,7 @@ function portalBillHTML(b,client,fd,preview){if(!b||b.off)return '';const wa=`ht
   return `<section class="ptc"><h2>💳 Billing${b.owed>0?` <span>EGP ${EGP(b.owed)} due</span>`:''}</h2><div class="ptg2">
    <div><div class="ptk">Unpaid invoices</div>${b.open.length?b.open.map(x=>`<div class="ptinv ${x.over?'over':''}"><div class="sp"><b>${esc(x.no||'Invoice')}</b><div class="pts">${x.m?esc(ptM(x.m))+' · ':''}${x.due?(x.over?'Overdue since ':'Due ')+fd(x.due):'Issued '+fd(x.date)}</div></div><div style="text-align:right"><b>EGP ${EGP(x.left)}</b>${x.left<x.total-0.5?`<div class="pts">of ${EGP(x.total)}</div>`:''}</div></div>`).join(''):'<p class="ptsub" style="margin-top:6px">All paid. Thank you! ✓</p>'}
     ${b.next?`<div class="ptk" style="margin-top:16px">Next invoice</div><div class="ptinv"><div class="sp"><b>${esc(ptM(b.next.m))}</b><div class="pts">${b.next.date>today()?'On '+fd(b.next.date):'Being prepared'}</div></div><div style="text-align:right"><b>EGP ${EGP(b.next.amount)}</b>${b.next.pct?'<div class="pts">+ media buying fee on ad spend</div>':''}</div></div>`:''}</div>
-   <div><div class="ptk">Recent payments</div>${b.pays.length?b.pays.map(x=>`<div class="ptinv"><div class="sp"><b>${fd(x.date)}</b>${x.for?`<div class="pts">For ${esc(x.for)}</div>`:''}</div><b class="ptpaid">EGP ${EGP(x.amount)}</b></div>`).join(''):'<p class="ptsub" style="margin-top:6px">No payments yet.</p>'}</div></div>
+   <div><div class="ptk">Recent payments</div>${b.pays.length?b.pays.map(x=>`<div class="ptinv"><div class="sp"><b>${fd(x.date)}</b>${(x.ms||[]).length?`<div class="pts">Covers ${esc(x.ms.map(m=>ptM(m)).join(' + '))}</div>`:''}${x.for?`<div class="pts">${(x.ms||[]).length?esc(x.for):'For '+esc(x.for)}</div>`:''}</div><b class="ptpaid">EGP ${EGP(x.amount)}</b></div>`).join(''):'<p class="ptsub" style="margin-top:6px">No payments yet.</p>'}</div></div>
    <a class="ptlink" ${preview?'':`href="${wa}" target="_blank" rel="noopener"`} style="margin-top:12px">Question about an invoice? Message us ↗</a></section>`}
 function portalRender(){portalRender0();try{ptI18n($('#app'))}catch(e){console.warn(e)}}
 function portalRender0(){const a=$('#app');if(!a)return;document.body.classList.add('ptmode');
