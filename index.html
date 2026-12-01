@@ -2128,9 +2128,10 @@ function metaGroupMsg(cid,d){const c=S.clients[cid];const D=metaDays(cid)[d];con
     const K=x.k||{};const sp=k=>K[k]!=null?K[k]:x.sp;if(x.ms)L.push(`* Total messages: ${x.ms}`,`* Cost per message: ${f(sp('msgs')/x.ms)} EGP`);if(x.ld)L.push(`* Leads: ${x.ld}`,`* Cost per lead: ${f(sp('leads')/x.ld)} EGP`);if(x.o)L.push(`* Orders: ${x.o}`,`* Revenue: ${f(x.rev)} EGP`,`* ROAS: ${(x.rev/sp('ecom')).toFixed(2)}x`);return L.join('\n')}).filter(Boolean).join('\n\n')}
 async function metaGroupCopy(cid,d){let t=metaGroupMsg(cid,d);if(!t&&metaOn()){try{await metaSync(cid,4)}catch(e){}t=metaGroupMsg(cid,d)}if(!t)return toast('No Meta numbers for '+fmtD(d)+' yet');try{await navigator.clipboard.writeText(t);toast('Branch report copied ✓ Paste it in WhatsApp')}catch(e){alertBox('<pre style="white-space:pre-wrap">'+esc(t)+'</pre>')}}
 let META_RUN=false;
-async function metaAuto(force){if(!metaOn()||!metaCan()||META_RUN||LOADED.size<COLS.length)return;let last=0;try{last=+localStorage.getItem('sl_metaAt')||0}catch(e){}
-  if(!force&&Date.now()-last<3*3600e3)return;META_RUN=true;try{localStorage.setItem('sl_metaAt',Date.now())}catch(e){}
-  for(const c of Object.values(S.clients)){const M=c.meta;if(!M||!(M.accts||[]).length||c.status==='paused')continue;
+const metaCut=()=>{const d=new Date();d.setHours(2,0,0,0);if(Date.now()<d.getTime())d.setDate(d.getDate()-1);return d.getTime()};
+async function metaAuto(force){if(!metaOn()||!metaCan()||META_RUN||LOADED.size<COLS.length)return;const cut=metaCut();
+  const due=Object.values(S.clients).filter(c=>c.meta&&(c.meta.accts||[]).length&&c.status!=='paused'&&(force||!(c.meta.syncAt>=cut||c.meta.errAt>=cut)));if(!due.length)return;META_RUN=true;
+  for(const c of due){const M=c.meta;
     const first=!Object.values(S.checklist).some(x=>x&&x.id&&x.id.startsWith('m_')&&x.c===c.id);
     try{await metaSync(c.id,first?92:4)}catch(e){try{await upd('clients',c.id,{meta:{...M,err:String(e.message||e).slice(0,200),errAt:Date.now()}})}catch(x){}}}
   META_RUN=false}
@@ -2140,7 +2141,7 @@ function metaCardHTML(c){const M=c.meta||{};const ac=M.accts||[];const can=metaC
   const D=metaDays(c.id);const ds=Object.keys(D).sort();const last=ds[ds.length-1];const y=last?D[last]:null;
   return `<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="sp" style="margin:0">📊 Meta ads</h2>${can?`<button class="btn sm" data-a="metaLink" data-id="${c.id}">${ac.length?'Edit link':'Link ad account'}</button>`:''}${ac.length&&can?`<button class="btn sm pri" data-a="metaSyncNow" data-id="${c.id}">↻ Sync now</button>`:''}${(M.groups||[]).length?`<button class="btn sm" onclick="metaGroupCopy('${c.id}',addDays(today(),-1))">📋 Yesterday’s branch report</button>`:''}</div>
    ${ac.length?`<div class="small" style="margin-bottom:6px">${ac.map(a=>`<span class="chip blue">${esc((M.names||{})[a]||a)}</span>`).join(' ')}</div>
-   ${(M.groups||[]).length?`<div class="tiny muted" style="margin-bottom:4px">Separate report for: ${M.groups.map(g=>`<b>${esc(g.n)}</b>`).join(', ')}</div>`:''}<div class="tiny muted">${M.filter?`Only campaigns with: <b>${esc(M.filter)}</b> · `:''}${M.type?`Counted as <b>${esc(CTYPES[M.type]?.s||M.type)}</b> · `:'Type from each campaign’s objective · '}${M.syncAt?'Last sync '+fmtT(M.syncAt):'Not synced yet'}</div>
+   ${(M.groups||[]).length?`<div class="tiny muted" style="margin-bottom:4px">Separate report for: ${M.groups.map(g=>`<b>${esc(g.n)}</b>`).join(', ')}</div>`:''}<div class="tiny muted">${M.filter?`Only campaigns with: <b>${esc(M.filter)}</b> · `:''}${M.type?`Counted as <b>${esc(CTYPES[M.type]?.s||M.type)}</b> · `:'Type from each campaign’s objective · '}${M.syncAt?'Last sync '+fmtT(M.syncAt):'Not synced yet'} · updates daily after 2:00 AM</div>
    ${M.err?`<div class="tiny" style="color:var(--red);margin-top:6px">⚠ ${esc(M.err)}</div>`:''}
    ${y?`<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><span class="tiny muted" style="width:100%">Latest day (${fmtD(last)})</span>${[['Spend',fmtN(y.sp)],['Purchases',fmtN(y.o)],['Revenue',fmtN(y.rev)],['ROAS',y.k.ecom?(y.rev/y.k.ecom).toFixed(2)+'x':'—'],['Leads',fmtN(y.ld)],['Messages',fmtN(y.ms)]].filter(([l,v])=>!(['Leads','Messages'].includes(l)&&v==='0')).map(([l,v])=>`<div class="card stat" style="flex:1;min-width:90px;padding:10px"><div class="n" style="font-size:17px">${v}</div><div class="l">${l}</div></div>`).join('')}</div>`:''}`
    :`<p class="small muted">Link this client’s Meta ad account so daily results fill in by themselves.</p>`}</div>`}
