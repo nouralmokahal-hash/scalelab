@@ -2116,16 +2116,16 @@ async function metaSync(cid,days,M0){const c=S.clients[cid];const M=M0||(c&&c.me
   const until=addDays(today(),-0),since=addDays(today(),-(days||3));const agg={};const force=M.type||'';
   for(const act of M.accts){const j=await metaCall(`/insights?act=${encodeURIComponent(act)}&since=${since}&until=${until}`);
     (j.rows||[]).forEach(r=>{if(!metaMatch(c,r.n))return;const t=force||r.t;const a=agg[r.d]||(agg[r.d]={sp:0,rev:0,o:0,ld:0,ms:0,rc:0,im:0,cl:0,k:{}});
-      a.sp+=r.sp;a.rev+=r.rev;a.o+=r.o;a.ld+=r.ld;a.ms+=r.ms;a.rc+=r.rc;a.im+=r.im;a.cl+=r.cl;a.k[t]=(a.k[t]||0)+r.sp;
-      const nm=String(r.n||'').toLowerCase();(M.groups||[]).forEach(g=>{if(!g.w||!nm.includes(String(g.w).toLowerCase()))return;a.g=a.g||{};const x=a.g[g.n]||(a.g[g.n]={sp:0,rev:0,o:0,ld:0,ms:0});x.sp+=r.sp;x.rev+=r.rev;x.o+=r.o;x.ld+=r.ld;x.ms+=r.ms})})}
-  const R=v=>Math.round(v*100)/100;Object.values(agg).forEach(a=>{['sp','rev'].forEach(k=>a[k]=R(a[k]));Object.keys(a.k).forEach(k=>a.k[k]=R(a.k[k]));Object.values(a.g||{}).forEach(x=>{x.sp=R(x.sp);x.rev=R(x.rev)})});
+      const E=t==='ecom'?1:0,Ld=t==='leads'?1:0,Ms=t==='msgs'?1:0;a.sp+=r.sp;a.rev+=E*r.rev;a.o+=E*r.o;a.ld+=Ld*r.ld;a.ms+=Ms*r.ms;a.rc+=r.rc;a.im+=r.im;a.cl+=r.cl;a.k[t]=(a.k[t]||0)+r.sp;
+      const nm=String(r.n||'').toLowerCase();(M.groups||[]).forEach(g=>{if(!g.w||!nm.includes(String(g.w).toLowerCase()))return;a.g=a.g||{};const x=a.g[g.n]||(a.g[g.n]={sp:0,rev:0,o:0,ld:0,ms:0,k:{}});x.sp+=r.sp;x.rev+=E*r.rev;x.o+=E*r.o;x.ld+=Ld*r.ld;x.ms+=Ms*r.ms;x.k[t]=(x.k[t]||0)+r.sp})})}
+  const R=v=>Math.round(v*100)/100;Object.values(agg).forEach(a=>{['sp','rev'].forEach(k=>a[k]=R(a[k]));Object.keys(a.k).forEach(k=>a.k[k]=R(a.k[k]));Object.values(a.g||{}).forEach(x=>{x.sp=R(x.sp);x.rev=R(x.rev);Object.keys(x.k||{}).forEach(k=>x.k[k]=R(x.k[k]))})});
   const byM={};Object.entries(agg).forEach(([d,a])=>{(byM[d.slice(0,7)]=byM[d.slice(0,7)]||{})[d]=a});
   let w=0;for(const [m,dd] of Object.entries(byM)){const id=metaDocId(m,cid);const old=S.checklist[id];const days2={...((old&&old.md)||{}),...dd};
     if(old&&JSON.stringify(old.md)===JSON.stringify(days2))continue;await put('checklist',id,{c:cid,m,md:days2,at:Date.now()});S.checklist[id]={id,c:cid,m,md:days2,at:Date.now()};w++}
   await upd('clients',cid,{meta:{...M,syncAt:Date.now(),err:''}});return {ok:true,days:Object.keys(agg).length,w}}
 function metaGroupMsg(cid,d){const c=S.clients[cid];const D=metaDays(cid)[d];const G=(c.meta||{}).groups||[];if(!D||!G.length)return '';const dl=(x=>x.getDate()+' '+x.toLocaleDateString('en-GB',{month:'short'}).toUpperCase())(pd(d));const f=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   return G.map(g=>{const x=(D.g||{})[g.n];if(!x||!x.sp)return '';const L=[`📊 Performance Summary – ( ${g.n} )`,'',dl,`* Ad Spend: ${f(x.sp)} EGP`];
-    if(x.ms)L.push(`* Total messages: ${x.ms}`,`* Cost per message: ${f(x.sp/x.ms)} EGP`);if(x.ld)L.push(`* Leads: ${x.ld}`,`* Cost per lead: ${f(x.sp/x.ld)} EGP`);if(x.o)L.push(`* Orders: ${x.o}`,`* Revenue: ${f(x.rev)} EGP`,`* ROAS: ${(x.rev/x.sp).toFixed(2)}x`);return L.join('\n')}).filter(Boolean).join('\n\n')}
+    const K=x.k||{};const sp=k=>K[k]!=null?K[k]:x.sp;if(x.ms)L.push(`* Total messages: ${x.ms}`,`* Cost per message: ${f(sp('msgs')/x.ms)} EGP`);if(x.ld)L.push(`* Leads: ${x.ld}`,`* Cost per lead: ${f(sp('leads')/x.ld)} EGP`);if(x.o)L.push(`* Orders: ${x.o}`,`* Revenue: ${f(x.rev)} EGP`,`* ROAS: ${(x.rev/sp('ecom')).toFixed(2)}x`);return L.join('\n')}).filter(Boolean).join('\n\n')}
 async function metaGroupCopy(cid,d){let t=metaGroupMsg(cid,d);if(!t&&metaOn()){try{await metaSync(cid,4)}catch(e){}t=metaGroupMsg(cid,d)}if(!t)return toast('No Meta numbers for '+fmtD(d)+' yet');try{await navigator.clipboard.writeText(t);toast('Branch report copied ✓ Paste it in WhatsApp')}catch(e){alertBox('<pre style="white-space:pre-wrap">'+esc(t)+'</pre>')}}
 let META_RUN=false;
 async function metaAuto(force){if(!metaOn()||!metaCan()||META_RUN||LOADED.size<COLS.length)return;let last=0;try{last=+localStorage.getItem('sl_metaAt')||0}catch(e){}
