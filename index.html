@@ -2080,14 +2080,19 @@ function drCalc(r,types){const N=k=>Number(r[k])||0;types=types||r.types||['ecom
   x.roas=spOf('ecom')?x.rev/spOf('ecom'):null;x.cpp=x.o?spOf('ecom')/x.o:null;x.cpl=x.leads?spOf('leads')/x.leads:null;x.cpm_=x.msgs?spOf('msgs')/x.msgs:null;x.cpm=x.impr?spOf('aware')/x.impr*1000:null;return x}
 function drShort(r,types){const x=drCalc(r,types);const t=x.types[0];
   if(t==='ecom')return 'ROAS '+(x.roas==null?'—':x.roas.toFixed(1));if(t==='leads')return x.leads+' leads';if(t==='msgs')return x.msgs+' msgs';return 'CPM '+(x.cpm==null?'—':x.cpm.toFixed(0))}
+function drPrevDay(c,perf){if(!perf)return null;const pdv=addDays(perf,-1);const D=typeof metaDays==='function'?metaDays(c.id)[pdv]:null;
+  if(D){const K=D.k||{};const sk=k=>K[k]!=null?K[k]:D.sp;return {sp:D.sp,o:D.o,leads:D.ld,msgs:D.ms,rev:D.rev,roas:D.o||D.rev?(sk('ecom')?D.rev/sk('ecom'):null):null}}
+  const m=drAll().filter(x=>x.cid===c.id&&x.r&&(x.r.perf||'')===pdv).pop();if(!m)return null;const z=drCalc(m.r);return {sp:z.sp,o:z.o,leads:z.leads,msgs:z.msgs,rev:z.rev,roas:z.roas}}
+function drChg(cur,prev,unit,dp){if(cur==null||prev==null||!isFinite(cur)||!isFinite(prev))return '';const d=cur-prev;if(Math.abs(d)<(dp?0.005:0.5))return ' (= same as day before)';
+  const pc=prev?Math.round(d/Math.abs(prev)*100):null;const v=dp?Math.abs(d).toFixed(dp):fmtN(Math.abs(d),0);return ` (${d>0?'⬆️ +':'⬇️ -'}${v}${unit||''}${pc!=null?`, ${d>0?'+':'-'}${Math.abs(pc)}%`:''} vs day before)`}
 function drMsg(c,r){const types=r.types||cTypes(c);const x=drCalc(r,types);const dd=r.perf?pd(r.perf):new Date();const ds=dd.getDate()+' '+dd.toLocaleDateString('en-GB',{month:'short'}).toUpperCase();
-  const has_=k=>types.includes(k);const L=[];const egp=v=>v==null?'—':n2(v)+' EGP';
-  if(has_('ecom'))L.push(`💰 Revenue: ${n2(x.rev)} EGP`);
-  L.push(`💸 Ad Spend: ${n2(x.sp)} EGP`);
+  const has_=k=>types.includes(k);const L=[];const egp=v=>v==null?'—':n2(v)+' EGP';const P=drPrevDay(c,r.perf)||{};
+  if(has_('ecom'))L.push(`💰 Revenue: ${n2(x.rev)} EGP${drChg(x.rev,P.rev,' EGP')}`);
+  L.push(`💸 Ad Spend: ${n2(x.sp)} EGP${drChg(x.sp,P.sp,' EGP')}`);
   if(x.split)types.forEach(k=>L.push(`   • ${CTYPES[k].s}: ${n2(Number(r['sp_'+k])||0)} EGP`));
-  if(has_('ecom'))L.push(`📈 ROAS: ${x.roas==null?'—':x.roas.toFixed(2)}`,`🛒 Orders: ${fmtN(x.o)}`,`💵 CPP: ${egp(x.cpp)}`);
-  if(has_('leads'))L.push(`📋 Leads: ${fmtN(x.leads)}`,`💵 CPL: ${egp(x.cpl)}`);
-  if(has_('msgs'))L.push(`💬 Messages: ${fmtN(x.msgs)}`,`💵 Cost per message: ${egp(x.cpm_)}`);
+  if(has_('ecom'))L.push(`📈 ROAS: ${x.roas==null?'—':x.roas.toFixed(2)}${drChg(x.roas,P.roas,'',2)}`,`🛒 Orders: ${fmtN(x.o)}${drChg(x.o,P.o)}`,`💵 CPP: ${egp(x.cpp)}`);
+  if(has_('leads'))L.push(`📋 Leads: ${fmtN(x.leads)}${drChg(x.leads,P.leads)}`,`💵 CPL: ${egp(x.cpl)}`);
+  if(has_('msgs'))L.push(`💬 Messages: ${fmtN(x.msgs)}${drChg(x.msgs,P.msgs)}`,`💵 Cost per message: ${egp(x.cpm_)}`);
   if(has_('aware'))L.push(`👀 Reach: ${fmtN(x.reach)}`,`📊 Impressions: ${fmtN(x.impr)}`,`💵 CPM: ${egp(x.cpm)}`);
   {const D=(typeof metaDays==='function'&&r.perf)?metaDays(c.id)[r.perf]:null;const im=x.impr||(D&&D.im)||0,rc=x.reach||(D&&D.rc)||0;const ctr=D&&D.im&&D.cl?D.cl/D.im*100:null;
    if(!has_('aware')&&im)L.push(`👀 Impressions: ${fmtN(im)}`,`📣 Reach: ${fmtN(rc)}`);if(ctr!=null)L.push(`🖱 CTR: ${ctr.toFixed(2)}%`)}
@@ -2126,8 +2131,8 @@ async function metaSync(cid,days,M0){const c=S.clients[cid];const M=M0||(c&&c.me
     if(old&&JSON.stringify(old.md)===JSON.stringify(days2))continue;await put('checklist',id,{c:cid,m,md:days2,at:Date.now()});S.checklist[id]={id,c:cid,m,md:days2,at:Date.now()};w++}
   await upd('clients',cid,{meta:{...M,syncAt:Date.now(),err:''}});return {ok:true,days:Object.keys(agg).length,w}}
 function metaGroupMsg(cid,d){const c=S.clients[cid];const D=metaDays(cid)[d];const G=(c.meta||{}).groups||[];if(!D||!G.length)return '';const dl=(x=>x.getDate()+' '+x.toLocaleDateString('en-GB',{month:'short'}).toUpperCase())(pd(d));const f=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const parts=G.map(g=>{const x=(D.g||{})[g.n];if(!x||!x.sp)return '';const K=x.k||{};const sp=k=>K[k]!=null?K[k]:x.sp;const L=[`📝 ${g.n}`,'',`💸 Ad Spend: ${f(x.sp)} EGP`];
-    if(x.ms)L.push('',`💬 Messages: ${x.ms}`,'',`💵 Cost per message: ${f(sp('msgs')/x.ms)} EGP`);if(x.ld)L.push('',`🎯 Leads: ${x.ld}`,'',`💵 Cost per lead: ${f(sp('leads')/x.ld)} EGP`);if(x.o)L.push('',`🛒 Orders: ${x.o}`,'',`💰 Revenue: ${f(x.rev)} EGP`,'',`📈 ROAS: ${(x.rev/sp('ecom')).toFixed(2)}x`);const n0=v=>Number(v||0).toLocaleString('en-US');if(x.im)L.push('',`👀 Impressions: ${n0(x.im)}`,'',`📣 Reach: ${n0(x.rc)}`,'',`🖱 CTR: ${(x.cl/x.im*100).toFixed(2)}%`);return L.join('\n')}).filter(Boolean);
+  const PD=metaDays(cid)[addDays(d,-1)]||{};const parts=G.map(g=>{const x=(D.g||{})[g.n];if(!x||!x.sp)return '';const px=(PD.g||{})[g.n]||null;const K=x.k||{};const sp=k=>K[k]!=null?K[k]:x.sp;const L=[`📝 ${g.n}`,'',`💸 Ad Spend: ${f(x.sp)} EGP${px?drChg(x.sp,px.sp,' EGP'):''}`];
+    if(x.ms)L.push('',`💬 Messages: ${x.ms}${px?drChg(x.ms,px.ms):''}`,'',`💵 Cost per message: ${f(sp('msgs')/x.ms)} EGP`);if(x.ld)L.push('',`🎯 Leads: ${x.ld}${px?drChg(x.ld,px.ld):''}`,'',`💵 Cost per lead: ${f(sp('leads')/x.ld)} EGP`);if(x.o)L.push('',`🛒 Orders: ${x.o}`,'',`💰 Revenue: ${f(x.rev)} EGP`,'',`📈 ROAS: ${(x.rev/sp('ecom')).toFixed(2)}x`);const n0=v=>Number(v||0).toLocaleString('en-US');if(x.im)L.push('',`👀 Impressions: ${n0(x.im)}`,'',`📣 Reach: ${n0(x.rc)}`,'',`🖱 CTR: ${(x.cl/x.im*100).toFixed(2)}%`);return L.join('\n')}).filter(Boolean);
   return parts.length?`Daily Performance — ${dl}\n\nClient Name: ${c.name}\n\n\n`+parts.join('\n\n\n\n'):''}
 async function metaGroupCopy(cid,d){let t=metaGroupMsg(cid,d);if(!t&&metaOn()){try{await metaSync(cid,4)}catch(e){}t=metaGroupMsg(cid,d)}if(!t)return toast('No Meta numbers for '+fmtD(d)+' yet');try{await navigator.clipboard.writeText(t);toast('Branch report copied ✓ Paste it in WhatsApp')}catch(e){alertBox('<pre style="white-space:pre-wrap">'+esc(t)+'</pre>')}}
 let META_RUN=false;
