@@ -760,9 +760,11 @@ function adsAlerts(c){const a=adsOf(c.id);const out=[];const ph=adsPhase(c.id);
 function vAdsLab(){if(!navOk('adslab'))return '';if(U.view==='checklist'){U.alT='daily';U.view='adslab';try{history.replaceState(null,'','#adslab')}catch(e){}}const tab=U.alT||'clients';const cs=adsClients();
   if(U.adsC&&S.clients[U.adsC]&&tab==='clients')return adsClientView(S.clients[U.adsC]);
   const openReqs=cs.flatMap(c=>adsReqs(c.id).filter(r=>r.status==='open').map(r=>({c,r})));const openCre=cs.reduce((n,c)=>n+treqOf(c.id).filter(x=>x.status==='open').length+(adsOf(c.id).creq||[]).filter(x=>x.status!=='received').length,0);
-  const tabs=`<div class="seg" style="margin-bottom:16px">${[['clients','🦊 Clients · '+cs.length],['daily','✓ Daily checklist'],['cre','🎨 Creative requests'+(openCre?' · '+openCre:'')],['meet','📅 Meeting requests'+(openReqs.length?' · '+openReqs.length:'')]].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="alT" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const tabs=`<div class="seg" style="margin-bottom:16px">${[['clients','🦊 Clients · '+cs.length],['daily','✓ Daily checklist'],['cre','🎨 Creative requests'+(openCre?' · '+openCre:'')],['meet','📅 Meeting requests'+(openReqs.length?' · '+openReqs.length:'')],['fat','🎨 Creatives to watch'+(()=>{const n=cs.reduce((q,c)=>q+creFatList(c.id).red.length,0);return n?' · '+n:''})()],['bal','🏦 Balances']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="alT" data-v="${k}">${l}</button>`).join('')}</div>`;
   if(tab==='daily')return tabs+vChecklist();
   if(tab==='meet')return tabs+adsMeetList(cs);
+  if(tab==='fat')return tabs+creWatchHTML(cs);
+  if(tab==='bal')return tabs+balListHTML(cs);
   if(tab==='cre'){const T_=cs.flatMap(c=>treqOf(c.id).filter(treqShow).map(x=>({c,x}))).sort((a,b)=>(b.x.status==='open')-(a.x.status==='open')||b.x.at-a.x.at);const C_=cs.flatMap(c=>(adsOf(c.id).creq||[]).filter(x=>x.status!=='received').map(x=>({c,x})));
     return tabs+`<div class="banner info" style="margin-bottom:14px">The media buyer requests creatives from a client's Ads Lab page. Requests for <b>our team</b> wait here until the Account Manager turns them into a task. Requests for the <b>client</b> wait until the Account Manager marks them received.</div>
     <div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 6px">From our team</h3>${T_.length?T_.map(({c,x})=>treqRow(c,x,true)).join(''):'<div class="small muted">No requests right now.</div>'}</div>
@@ -2020,7 +2022,7 @@ function vClient(){const c=S.clients[U.clientId];if(!c||!visClientIds().has(c.id
     <div class="card"><h2>Tasks · ${fmtM(m)} & still open</h2><div class="tlist">${ts.map(t=>taskRow(t)).join('')||empty('No tasks yet.')}</div></div>
 
     ${gtCard(c)}
-    ${(isMgr(ME)||isOwnerMe()||ME.admin||has(ME,'mb'))?metaCardHTML(c):''}
+    ${(isMgr(ME)||isOwnerMe()||ME.admin||has(ME,'mb')||has(ME,'am'))?metaCardHTML(c)+(c.meta&&(c.meta.accts||[]).length?creSec('t:'+c.id):''):''}
     ${portalCard(c)}
    </div>
    <div class="grid">
@@ -2137,11 +2139,11 @@ function metaGroupMsg(cid,d){const c=S.clients[cid];const D=metaDays(cid)[d];con
 async function metaGroupCopy(cid,d){let t=metaGroupMsg(cid,d);if(!t&&metaOn()){try{await metaSync(cid,4)}catch(e){}t=metaGroupMsg(cid,d)}if(!t)return toast('No Meta numbers for '+fmtD(d)+' yet');try{await navigator.clipboard.writeText(t);toast('Branch report copied ✓ Paste it in WhatsApp')}catch(e){alertBox('<pre style="white-space:pre-wrap">'+esc(t)+'</pre>')}}
 let META_RUN=false;
 const metaCut=()=>{const d=new Date();d.setHours(2,0,0,0);if(Date.now()<d.getTime())d.setDate(d.getDate()-1);return d.getTime()};
-async function metaAuto(force){if(!metaOn()||!metaCan()||META_RUN||LOADED.size<COLS.length)return;const cut=metaCut();
+async function metaAuto(force){if(!metaOn()||!metaCan()||META_RUN||LOADED.size<COLS.length)return;try{await metaBal()}catch(e){}const cut=metaCut();
   const due=Object.values(S.clients).filter(c=>c.meta&&(c.meta.accts||[]).length&&c.status!=='paused'&&(force||!(c.meta.syncAt>=cut||c.meta.errAt>=cut)));if(!due.length)return;META_RUN=true;
   for(const c of due){const M=c.meta;
     const first=!Object.values(S.checklist).some(x=>x&&x.id&&x.id.startsWith('m_')&&x.c===c.id);
-    try{await metaSync(c.id,first?92:4)}catch(e){try{await upd('clients',c.id,{meta:{...M,err:String(e.message||e).slice(0,200),errAt:Date.now()}})}catch(x){}}}
+    try{await metaSync(c.id,first?92:4);try{await creSync(c.id,creDoc(c.id)?4:30)}catch(e2){console.warn('creatives',e2)}}catch(e){try{await upd('clients',c.id,{meta:{...M,err:String(e.message||e).slice(0,200),errAt:Date.now()}})}catch(x){}}}
   META_RUN=false}
 setInterval(()=>{try{metaAuto()}catch(e){}},15*60e3);setTimeout(()=>{try{metaAuto()}catch(e){}},25e3);
 function metaCardHTML(c){const M=c.meta||{};const ac=M.accts||[];const can=metaCan();
@@ -2151,7 +2153,7 @@ function metaCardHTML(c){const M=c.meta||{};const ac=M.accts||[];const can=metaC
    ${ac.length?`<div class="small" style="margin-bottom:6px">${ac.map(a=>`<span class="chip blue">${esc((M.names||{})[a]||a)}</span>`).join(' ')}</div>
    ${(M.groups||[]).length?`<div class="tiny muted" style="margin-bottom:4px">Separate report for: ${M.groups.map(g=>`<b>${esc(g.n)}</b>`).join(', ')}</div>`:''}<div class="tiny muted">${M.filter?`Only campaigns with: <b>${esc(M.filter)}</b> · `:''}${M.type?`Counted as <b>${esc(CTYPES[M.type]?.s||M.type)}</b> · `:'Type from each campaign’s objective · '}${M.syncAt?'Last sync '+fmtT(M.syncAt):'Not synced yet'} · updates daily after 2:00 AM</div>
    ${M.err?`<div class="tiny" style="color:var(--red);margin-top:6px">⚠ ${esc(M.err)}</div>`:''}
-   ${y?`<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><span class="tiny muted" style="width:100%">Latest day (${fmtD(last)})</span>${[['Spend',fmtN(y.sp)],['Purchases',fmtN(y.o)],['Revenue',fmtN(y.rev)],['ROAS',y.k.ecom?(y.rev/y.k.ecom).toFixed(2)+'x':'—'],['Leads',fmtN(y.ld)],['Messages',fmtN(y.ms)],['Impressions',fmtN(y.im)],['Reach',fmtN(y.rc)],['CTR',y.im?(y.cl/y.im*100).toFixed(2)+'%':'—']].filter(([l,v])=>!(['Leads','Messages'].includes(l)&&v==='0')).map(([l,v])=>`<div class="card stat" style="flex:1;min-width:90px;padding:10px"><div class="n" style="font-size:17px">${v}</div><div class="l">${l}</div></div>`).join('')}</div>`:''}`
+   ${balHTML(c)}${y?`<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><span class="tiny muted" style="width:100%">Latest day (${fmtD(last)})</span>${[['Spend',fmtN(y.sp)],['Purchases',fmtN(y.o)],['Revenue',fmtN(y.rev)],['ROAS',y.k.ecom?(y.rev/y.k.ecom).toFixed(2)+'x':'—'],['Leads',fmtN(y.ld)],['Messages',fmtN(y.ms)],['Impressions',fmtN(y.im)],['Reach',fmtN(y.rc)],['CTR',y.im?(y.cl/y.im*100).toFixed(2)+'%':'—']].filter(([l,v])=>!(['Leads','Messages'].includes(l)&&v==='0')).map(([l,v])=>`<div class="card stat" style="flex:1;min-width:90px;padding:10px"><div class="n" style="font-size:17px">${v}</div><div class="l">${l}</div></div>`).join('')}</div>`:''}`
    :`<p class="small muted">Link this client’s Meta ad account so daily results fill in by themselves.</p>`}</div>`}
 async function metaLinkModal(cid){const c=S.clients[cid];const M=c.meta||{};openModal(`<h2>📊 Link Meta ad account · ${esc(c.name)}</h2><div id="mlBody" class="small muted">Loading ad accounts from Meta…</div>`);
   let A=[];try{A=(await metaCall('/accounts')).accounts||[]}catch(e){$('#mlBody').innerHTML=`<span style="color:var(--red)">Could not reach Meta: ${esc(e.message)}</span>`;return}
@@ -2198,8 +2200,130 @@ function drRender(){const {cid,d,r}=DR;const c=S.clients[cid];const ex=drGet(d,c
   const g=$('#drGrid');if(g&&innerWidth<700)g.style.gridTemplateColumns='1fr';drPrev()}
 function drRead(){if(!DR)return null;const r=DR.r;['perf','note',...NUMF,'balance','curBud','newBud',...CTK.map(k=>'sp_'+k)].forEach(k=>{const e=$('#dr_'+k);if(e)r[k]=e.value});
   if(r.curBud!==''&&r.curBud!=null&&r.newBud!==''&&r.newBud!=null){const dlt=Number(r.newBud)-Number(r.curBud);r.bud=dlt>0?'up':dlt<0?'down':'';r.budAmt=Math.abs(dlt)}return r}
+/* ===== 🎨 Creatives · fatigue early warning · 🏦 ad account balances ===== */
+const CRK_=['sp','im','rc','cl','o','rev','ld','ms','v3','tp','lc'];
+const creDoc=cid=>S.checklist['k_'+cid]||null;
+async function creSync(cid,days){const c=S.clients[cid];const M=c&&c.meta;if(!M||!(M.accts||[]).length)return {ok:false};
+  const old=creDoc(cid)||{};const T=today();const since=addDays(T,-(days||4)),until=addDays(T,-1);const force=M.type||'';
+  const ads={...(old.ads||{})};const kd={...(old.kd||{})};const f7={...(old.f7||{})};
+  for(let d=since;d<=until;d=addDays(d,1))delete kd[d];
+  for(const act of M.accts){const j=await metaCall(`/ads?act=${encodeURIComponent(act)}&since=${since}&until=${until}`);
+    Object.entries(j.ads||{}).forEach(([id,a])=>{if(!metaMatch(c,a.camp))return;ads[id]={...(ads[id]||{}),...a}});
+    (j.rows||[]).forEach(r=>{const a=ads[r.id];if(!a||!metaMatch(c,a.camp)||(!r.sp&&!r.im))return;a.t=force||r.t;(kd[r.d]=kd[r.d]||{})[r.id]=CRK_.map(k=>Math.round((Number(r[k])||0)*100)/100)});
+    Object.entries(j.f7||{}).forEach(([id,v])=>{if(ads[id])f7[id]=Math.round(v*100)/100})}
+  const lo=addDays(T,-35);Object.keys(kd).forEach(d=>{if(d<lo)delete kd[d]});
+  const used=new Set();Object.values(kd).forEach(x=>Object.keys(x).forEach(id=>used.add(id)));Object.keys(ads).forEach(id=>{if(!used.has(id))delete ads[id]});Object.keys(f7).forEach(id=>{if(!used.has(id))delete f7[id]});
+  let doc={c:cid,ads,kd,f7,at:Date.now()};
+  while(JSON.stringify(doc).length>850000&&Object.keys(kd).length>7){const d0=Object.keys(kd).sort()[0];delete kd[d0]}
+  if(old.kd&&JSON.stringify(old.kd)===JSON.stringify(kd)&&JSON.stringify(old.ads)===JSON.stringify(ads)&&JSON.stringify(old.f7||{})===JSON.stringify(f7))return {ok:true,n:used.size};
+  await put('checklist','k_'+cid,doc);S.checklist['k_'+cid]={id:'k_'+cid,...doc};return {ok:true,n:used.size}}
+function creAgg(src,f,t){const kd=src.kd||{};const o={};
+  Object.entries(kd).forEach(([d,x])=>{if(d<f||d>t)return;Object.entries(x).forEach(([id,v])=>{const a=o[id]||(o[id]={id,days:0,first:d,last:d});v.forEach((n,i)=>a[CRK_[i]]=(a[CRK_[i]]||0)+n);a.days++;if(d<a.first)a.first=d;if(d>a.last)a.last=d})});
+  return Object.values(o).map(a=>{const m=(src.ads||{})[a.id]||{};const L=a.lc||a.cl||0;
+    return {...m,...a,ctr:a.im?L/a.im*100:null,hook:m.vid&&a.im&&a.v3?a.v3/a.im*100:null,hold:m.vid&&a.v3?(a.tp||0)/a.v3*100:null,roas:a.sp&&a.rev?a.rev/a.sp:null,cpo:a.o?a.sp/a.o:null,cpl:a.ld?a.sp/a.ld:null,cpmsg:a.ms?a.sp/a.ms:null,cpm:a.im?a.sp/a.im*1000:null}})}
+/* fatigue: last 3 days vs the 7 days before, plus 7-day frequency */
+function creFat(src,id,Y){const kd=src.kd||{};const sum=(f,t)=>{const s={sp:0,im:0,cl:0,lc:0,o:0,rev:0,ld:0,ms:0,v3:0};for(let d=f;d<=t;d=addDays(d,1)){const v=(kd[d]||{})[id];if(v)v.forEach((n,i)=>s[CRK_[i]]=(s[CRK_[i]]||0)+n)}return s};
+  const L=sum(addDays(Y,-2),Y),P=sum(addDays(Y,-9),addDays(Y,-3));const a=(src.ads||{})[id]||{};const fq=(src.f7||{})[id]||0;const R=[];let sc=0;
+  if(!(L.sp>0))return {k:'off',r:[],fq};
+  const ok=L.im>=1500&&P.im>=3000;const pc=(x,y)=>y?((x-y)/y*100):0;
+  if(ok){const cl=x=>x.lc||x.cl;const cL=cl(L)/L.im,cP=cl(P)/P.im;const dc=pc(cL,cP);if(cP&&dc<=-20){sc++;R.push(`CTR down ${Math.round(-dc)}%`)}
+    if(a.vid&&P.v3){const dh=pc(L.v3/L.im,P.v3/P.im);if(dh<=-15){sc++;R.push(`Hook rate down ${Math.round(-dh)}%`)}}
+    const dm=pc(L.sp/L.im,P.sp/P.im);if(dm>=25){sc++;R.push(`CPM up ${Math.round(dm)}%`)}
+    const t=a.t||'ecom';
+    if(t==='ecom'&&P.o>=3&&P.sp){const dr=pc(L.rev/L.sp,P.rev/P.sp);if(dr<=-25){sc++;R.push(L.o?`ROAS down ${Math.round(-dr)}%`:'No orders in the last 3 days')}}
+    const rk=t==='leads'?'ld':t==='msgs'?'ms':'';const rn=rk==='ld'?'lead':'message';
+    if(rk&&P[rk]>=5){if(!L[rk]){sc++;R.push(`No ${rn}s in the last 3 days`)}else{const dq=pc(L.sp/L[rk],P.sp/P[rk]);if(dq>=30){sc++;R.push(`Cost per ${rn} up ${Math.round(dq)}%`)}}}}
+  if(fq>=3.5){sc+=2;R.push(`Frequency ${fq.toFixed(1)}: the same people keep seeing it`)}else if(fq>=2.5){sc++;R.push(`Frequency ${fq.toFixed(1)}`)}
+  if(!ok&&!R.length)return {k:'new',r:['Not enough data yet'],fq};
+  return {k:sc>=2?'red':sc===1?'yel':'grn',r:R,fq}}
+const CRF={red:['🔴','Fatiguing','red'],yel:['🟡','Watch','yel'],grn:['🟢','Healthy','green'],new:['⚪','Too early',''],off:['⚪','Not spending','']};
+function creFatList(cid){const src=creDoc(cid);if(!src)return {red:[],yel:[]};const Y=addDays(today(),-1);const o={red:[],yel:[]};
+  Object.entries(src.ads||{}).forEach(([id,a])=>{if(a.st!=='ACTIVE')return;const f=creFat(src,id,Y);if(o[f.k])o[f.k].push({id,n:a.n||'Ad',th:a.th||a.img||'',vid:a.vid,prev:a.prev||'',r:f.r,k:f.k})});return o}
+function creSpark(src,id,Y){const v=[];for(let i=13;i>=0;i--){const d=addDays(Y,-i);const x=(src.kd||{})[d]||{};const r=x[id];v.push(r&&r[1]?((r[10]||r[3])/r[1]*100):null)}
+  const mx=Math.max(0.01,...v.filter(x=>x!=null));return `<div class="crespark" title="CTR, last 14 days">${v.map(x=>`<i style="height:${x==null?0:Math.max(6,Math.round(x/mx*100))}%"></i>`).join('')}</div>`}
+const CRS={r:'7',act:1,s:'sp'};
+function creSrc(k){return k==='p'?((typeof PT_CUR!=='undefined'&&PT_CUR&&PT_CUR.cre)||null):creDoc(k.slice(2))}
+function creSec(k){const src=creSrc(k);const team=k!=='p';const n0=(v,dp)=>v==null||!isFinite(v)?'—':Number(v).toLocaleString('en-US',{maximumFractionDigits:dp||0,minimumFractionDigits:dp||0});
+  const wrapO=team?`<div class="card cresec" data-cres="${k}">`:`<section class="ptc cresec" data-cres="${k}">`,wrapC=team?'</div>':'</section>';
+  if(!src||!src.kd||!Object.keys(src.kd).length)return team?`${wrapO}<h2>🎨 Creatives</h2><p class="small muted">${(S.clients[k.slice(2)]?.meta?.accts||[]).length?'Creatives load with the next Meta sync (daily after 2:00 AM, or press ↻ Sync now).':'Link this client’s Meta ad account to see each creative’s results.'}</p>${wrapC}`:'';
+  const Y=addDays(today(),-1);const n=+CRS.r||7;const f=addDays(Y,-(n-1));
+  let L=creAgg(src,f,Y).filter(a=>a.sp>0);const all=L.length;if(CRS.act)L=L.filter(a=>a.st==='ACTIVE');
+  const tot=L.reduce((s,a)=>s+a.sp,0);
+  if(team)L.forEach(a=>a.fat=creFat(src,a.id,Y));
+  const res=a=>a.t==='ecom'?(a.roas||0):a.t==='leads'?(a.cpl?-a.cpl:-1e12):a.t==='msgs'?(a.cpmsg?-a.cpmsg:-1e12):(a.cpm?-a.cpm:-1e12);
+  const FO={red:0,yel:1,grn:2,new:3,off:4};
+  const S_={sp:(a,b)=>b.sp-a.sp,res:(a,b)=>res(b)-res(a),ctr:(a,b)=>(b.ctr||0)-(a.ctr||0),hook:(a,b)=>(b.hook||0)-(a.hook||0),fat:(a,b)=>(FO[a.fat?.k]-FO[b.fat?.k])||(b.sp-a.sp)};
+  L.sort(S_[CRS.s]||S_.sp);
+  const big=L.filter(a=>a.sp>=tot*0.05);const top=new Set([...big].filter(a=>a.t==='ecom'?a.roas:a.t==='leads'?a.cpl:a.t==='msgs'?a.cpmsg:0).sort((a,b)=>res(b)-res(a)).slice(0,L.length>=6?3:L.length>=3?1:0).map(a=>a.id));
+  const avgC={};['ecom','leads','msgs'].forEach(t=>{const k2=t==='ecom'?'o':t==='leads'?'ld':'ms';const X=L.filter(a=>a.t===t);const s=X.reduce((q,a)=>q+a.sp,0),r=X.reduce((q,a)=>q+(a[k2]||0),0);avgC[t]=r?s/r:null});
+  const noRes=a=>{const k2=a.t==='ecom'?'o':a.t==='leads'?'ld':a.t==='msgs'?'ms':'';if(!k2||a[k2])return false;const av=avgC[a.t];return av?a.sp>=2*av:a.sp>=tot*0.1};
+  const ch=(v,l)=>`<button type="button" class="crechip ${CRS.r===v?'on':''}" data-crr="${v}">${l}</button>`;
+  const card=a=>{const img=a.th||a.img||'';const T=[];const tl=(l,v)=>T.push(`<div><span>${l}</span><b>${v}</b></div>`);
+    tl('Spend',n0(a.sp));if(a.t==='ecom'){tl('Orders',n0(a.o));tl('ROAS',a.roas?n0(a.roas,2)+'x':'—');tl('Cost per order',n0(a.cpo))}
+    else if(a.t==='leads'){tl('Leads',n0(a.ld));tl('Cost per lead',n0(a.cpl))}else if(a.t==='msgs'){tl('Messages',n0(a.ms));tl('Cost per message',n0(a.cpmsg))}else{tl('Reach',n0(a.rc));tl('CPM',n0(a.cpm))}
+    tl('CTR',a.ctr==null?'—':n0(a.ctr,2)+'%');if(a.vid){tl('Hook rate',a.hook==null?'—':n0(a.hook,1)+'%');tl('Hold rate',a.hold==null?'—':n0(a.hold,1)+'%')}else tl('Impressions',n0(a.im));
+    const F=a.fat&&CRF[a.fat.k];const live=a.st==='ACTIVE';
+    return `<div class="crecard"><a class="crethumb" ${a.prev?`href="${esc(a.prev)}" target="_blank" rel="noopener"`:''} title="${a.prev?(a.vid?'Watch on Meta':'Open on Meta'):''}">${img?`<img src="${esc(img)}" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.remove()">`:''}<em>${a.vid?'Video':'Image'}</em>${a.vid?'<span class="creplay">▶</span>':''}${top.has(a.id)?'<span class="cretop">🏆 Top</span>':noRes(a)?'<span class="crewarn">⚠ No results yet</span>':''}</a>
+      <div class="crebody"><div class="cren" title="${esc(a.n||'')}">${esc(a.n||'Ad')}</div><div class="cremeta"><span>${live?'● Active':'Paused'}</span> · <span>${a.days} days with spend</span></div>
+      ${team&&F?`<div class="crefat ${F[2]}"><b>${F[0]} ${F[1]}</b>${a.fat.r.length&&a.fat.k!=='new'?`<span>${esc(a.fat.r.join(' · '))}</span>`:''}</div>`:''}
+      <div class="cregrid">${T.join('')}</div>${team?creSpark(src,a.id,Y):''}</div></div>`};
+  const fr=team?L.filter(a=>a.fat&&(a.fat.k==='red'||a.fat.k==='yel')&&a.st==='ACTIVE'):[];
+  return `${wrapO}<div class="crehead"><h2>🎨 Creatives</h2><span class="cresub">${esc(fmtDs(f))} – ${esc(fmtDs(Y))}</span></div>
+    <div class="crectl">${ch('7','Last 7 days')}${ch('14','Last 14 days')}${ch('30','Last 30 days')}<label class="cretog"><input type="checkbox" data-cra ${CRS.act?'checked':''}> <span>Active only</span></label>
+    <select data-crs class="cresel">${[['sp','Most spend'],['res','Best results'],['ctr','Highest CTR'],['hook','Best hook rate'],...(team?[['fat','Fatigue first']]:[])].map(([v,l])=>`<option value="${v}" ${CRS.s===v?'selected':''}>${l}</option>`).join('')}</select></div>
+    ${team&&fr.length?`<div class="crealert">⚠ <b>${fr.length}</b> active creative${fr.length===1?'':'s'} showing early fatigue signs. Get the next ones ready.</div>`:''}
+    ${L.length?`<div class="crelist">${L.slice(0,60).map(card).join('')}</div>`:`<p class="cresub">${all?'No active creatives in these dates. Untick “Active only” to see paused ones.':'No creative spend in these dates.'}</p>`}
+    <div class="cresub" style="margin-top:10px">Numbers come straight from Meta Ads. Hook rate = 3-second video views ÷ impressions. Hold rate = ThruPlays ÷ 3-second views. Tap a creative to watch it on Meta.${team?' Fatigue compares the last 3 days with the 7 days before, plus frequency. Only the team sees fatigue labels.':''}</div>${wrapC}`}
+const fmtDs=d=>pd(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+function creRe(el){const sec=el.closest('.cresec');if(!sec)return;const w=document.createElement('div');w.innerHTML=creSec(sec.dataset.cres);const n=w.firstElementChild;if(!n)return;sec.replaceWith(n);try{if(sec.dataset.cres==='p'&&PTL()==='ar')ptI18n(n)}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-crr]');if(!b)return;e.preventDefault();e.stopPropagation();CRS.r=b.dataset.crr;creRe(b)},true);
+document.addEventListener('change',e=>{const el=e.target;if(!el||!el.matches)return;if(el.matches('[data-cra]')){CRS.act=el.checked?1:0;creRe(el)}else if(el.matches('[data-crs]')){CRS.s=el.value;creRe(el)}},true);
+function creForPortal(cid){const src=creDoc(cid);if(!src||!src.kd)return null;const T=today();const f=addDays(T,-31);
+  const top=creAgg(src,f,addDays(T,-1)).filter(a=>a.sp>0).sort((a,b)=>b.sp-a.sp).slice(0,40).map(a=>a.id);if(!top.length)return null;const keep=new Set(top);
+  const kd={};Object.entries(src.kd).forEach(([d,x])=>{if(d<f)return;const y={};Object.entries(x).forEach(([id,v])=>{if(keep.has(id))y[id]=v});if(Object.keys(y).length)kd[d]=y});
+  const ads={};top.forEach(id=>{const a=src.ads[id]||{};ads[id]={n:a.n||'',st:a.st||'',t:a.t||'',vid:a.vid||0,th:a.th||'',img:a.img||'',prev:a.prev||''}});return {ads,kd}}
+/* 🏦 balances */
+let BAL_AT=0;
+async function metaBal(force){if(!metaOn()||!metaCan())return;if(!force&&Date.now()-BAL_AT<3*36e5)return;BAL_AT=Date.now();let A;try{A=(await metaCall('/accounts')).accounts||[]}catch(e){return}const by={};A.forEach(a=>by[a.id]=a);
+  for(const c of Object.values(S.clients)){const ac=(c.meta||{}).accts||[];if(!ac.length)continue;const a={};ac.forEach(id=>{const x=by[id];if(x)a[id]={cur:x.cur||'',owed:x.owed||0,cap:x.cap||0,spent:x.spent||0,prepay:!!x.prepay,fs:x.fs||'',st:x.st||1}});if(!Object.keys(a).length)continue;
+    const old=c.mbal||{};if(!force&&JSON.stringify(old.a)===JSON.stringify(a)&&Date.now()-(old.at||0)<6*36e5)continue;try{await upd('clients',c.id,{mbal:{a,at:Date.now()}})}catch(e){}}}
+function balOf(c){const B=c&&c.mbal;if(!B||!B.a)return null;const M=c.meta||{};let sum=0,known=0,cur='';
+  const rows=(M.accts||[]).map(id=>{const a=B.a[id];if(!a)return null;cur=a.cur||cur;let v=null,how='card';
+    if(/balance/i.test(a.fs||'')){const m=String(a.fs).match(/\d[\d,]*(?:\.\d+)?/g);if(m){v=Number(m[m.length-1].replace(/,/g,''));how='prepaid'}}
+    if(v==null&&a.cap>0){v=Math.max(0,a.cap-a.spent);how='cap'}
+    if(v==null&&a.prepay)how='prepaid?';if(v!=null){sum+=v;known++}return {id,name:(M.names||{})[id]||id,v,how,owed:a.owed,cur:a.cur,st:a.st,fs:a.fs}}).filter(Boolean);
+  const D=metaDays(c.id);const Y=addDays(today(),-1);let s7=0;for(let i=0;i<7;i++)s7+=(D[addDays(Y,-i)]||{}).sp||0;const avg=s7/7;
+  return {v:known?sum:null,cur,avg,days:known&&avg>0?sum/avg:null,rows,at:B.at}}
+const BST={2:'Account disabled',3:'Unpaid bill: ads stopped',7:'Under review',9:'Grace period: pay soon',100:'Closing',101:'Closed'};
+function balHTML(c){const b=balOf(c);if(!b)return '';const d=b.days;const col=d==null?'':d<2?'red':d<4?'yel':'green';
+  return `<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;align-items:stretch"><div class="card stat" style="flex:1;min-width:150px;padding:10px"><div class="n" style="font-size:17px">${b.v==null?'—':fmtN(b.v,0)+' '+esc(b.cur)}</div><div class="l">🏦 Remaining balance${d!=null?` · <span class="chip ${col}">~${d<1?'<1':Math.floor(d)} day${Math.floor(d)===1?'':'s'} left</span>`:''}</div></div>
+   <div class="tiny muted sp" style="min-width:180px;align-self:center">${b.rows.map(r=>`${esc(r.name)}: ${r.how==='prepaid'?'prepaid balance '+fmtN(r.v,0)+' '+esc(r.cur):r.how==='cap'?'account spending limit left '+fmtN(r.v,0)+' '+esc(r.cur):r.how==='prepaid?'?'prepaid: Meta doesn’t share the balance with view-only access. Set an account spending limit to track it here':'paid by card'+(r.owed?` · ${fmtN(r.owed,0)} ${esc(r.cur)} not billed yet`:'')}${BST[r.st]?` · <b style="color:var(--red)">${BST[r.st]}</b>`:''}`).join('<br>')}<br>Avg spend ${fmtN(b.avg,0)}/day (last 7 days) · checked ${fmtT(b.at)}</div></div>`}
+function balListHTML(cs){const L=cs.filter(c=>((c.meta||{}).accts||[]).length).map(c=>({c,b:balOf(c)})).sort((x,y)=>((x.b&&x.b.days!=null)?x.b.days:1e9)-((y.b&&y.b.days!=null)?y.b.days:1e9));
+  if(!L.length)return `<div class="card">${empty('No client is linked to a Meta ad account yet.','panda')}</div>`;
+  return `<div class="card"><h2>🏦 Ad account balances</h2><div class="small muted" style="margin-bottom:10px">Lowest first. Days left = balance ÷ average daily spend of the last 7 days. 🔴 under 2 days · 🟡 under 4. Checked every few hours.</div>
+   ${L.map(({c,b})=>{const d=b&&b.days;const col=d==null?'':d<2?'red':d<4?'yel':'green';const bad=b&&b.rows.find(r=>BST[r.st]);
+     return `<div class="row small" style="padding:9px 0;border-bottom:1px solid var(--soft);cursor:pointer;gap:8px" onclick="location.hash='client-${c.id}'"><span class="sp"><b>${esc(c.name)}</b>${bad?` · <b style="color:var(--red)">${BST[bad.st]}</b>`:''}<div class="tiny muted">${b?(b.rows.map(r=>r.how==='card'?'Paid by card':r.how==='cap'?'Spending limit left':r.how==='prepaid?'?'Prepaid · no limit set':'Prepaid').join(' · ')+` · avg ${fmtN(b.avg,0)}/day`):'Not checked yet'}</div></span><b>${b&&b.v!=null?fmtN(b.v,0)+' '+esc(b.cur):'—'}</b>${d!=null?`<span class="chip ${col}">${d<1?'<1':Math.floor(d)} day${Math.floor(d)===1?'':'s'}</span>`:''}</div>`}).join('')}</div>`}
+function creWatchHTML(cs){const L=cs.filter(c=>creDoc(c.id)).map(c=>({c,f:creFatList(c.id)})).filter(x=>x.f.red.length||x.f.yel.length).sort((a,b)=>b.f.red.length-a.f.red.length||b.f.yel.length-a.f.yel.length);
+  if(!L.length)return `<div class="card">${empty('No active creative is showing fatigue signs right now 🎉','panda')}<div class="tiny muted" style="text-align:center">Checks the last 3 days against the 7 days before: CTR, hook rate, CPM, results and frequency.</div></div>`;
+  return `<div class="card"><h2>🎨 Creatives to watch</h2><div class="small muted" style="margin-bottom:10px">Active creatives losing steam. 🔴 Fatiguing = replace soon · 🟡 Watch = prepare the next one. Last 3 days vs the 7 days before.</div>
+   ${L.map(({c,f})=>`<div style="margin-top:12px"><div class="row"><b class="sp">${esc(c.name)}</b><span class="tiny muted">${f.red.length?f.red.length+' 🔴 ':''}${f.yel.length?f.yel.length+' 🟡':''}</span><button class="btn sm" onclick="location.hash='client-${c.id}'">Open</button></div>
+     ${[...f.red,...f.yel].map(x=>`<div class="row small" style="gap:10px;padding:7px 0;border-bottom:1px solid var(--soft);flex-wrap:nowrap"><a ${x.prev?`href="${esc(x.prev)}" target="_blank" rel="noopener"`:''} class="cremini" style="width:44px;height:44px;border-radius:8px;overflow:hidden;background:rgba(127,127,127,.15);flex:none;position:relative;display:block">${x.th?`<img src="${esc(x.th)}" style="width:100%;height:100%;object-fit:cover" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</a><span class="sp" style="min-width:0"><b>${CRF[x.k][0]} ${esc(x.n)}</b><div class="tiny muted">${esc(x.r.join(' · '))}</div></span></div>`).join('')}</div>`).join('')}</div>`}
+const CRE_CSS=`.cresec .crehead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.cresec .crehead h2{margin:0}.cresub{font-size:12px;opacity:.65}
+.crectl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 12px}.crechip{border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;border-radius:999px;padding:5px 11px;font:inherit;font-size:12px;cursor:pointer}.crechip.on{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.cretog{font-size:12px;display:flex;align-items:center;gap:4px;margin-left:4px;cursor:pointer}.cretog input{width:auto;margin:0}.cresec select.cresel{width:auto;max-width:180px;font:inherit;font-size:12px;padding:5px 8px;border-radius:8px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;margin-left:auto}
+.crealert{background:rgba(234,170,0,.14);border:1px solid rgba(234,170,0,.4);border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+.crelist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.crecard{border:1px solid rgba(127,127,127,.25);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.crethumb{position:relative;display:block;aspect-ratio:1/1;background:rgba(127,127,127,.12);overflow:hidden}.crethumb img{width:100%;height:100%;object-fit:cover;display:block}.crethumb em{position:absolute;left:8px;bottom:8px;font-style:normal;font-size:11px;background:rgba(0,0,0,.55);color:#fff;padding:2px 7px;border-radius:6px}
+.creplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;padding-left:3px;box-sizing:border-box}
+.cretop,.crewarn{position:absolute;right:8px;top:8px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;color:#fff}.cretop{background:#1a7f37}.crewarn{background:#b42318}
+.crebody{padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0}.cren{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cremeta{font-size:11px;opacity:.65}
+.crefat{font-size:12px;border-radius:8px;padding:6px 8px;background:rgba(127,127,127,.1);display:flex;flex-direction:column;gap:2px}.crefat span{opacity:.8;font-size:11px}.crefat.red{background:rgba(180,35,24,.12)}.crefat.yel{background:rgba(234,170,0,.15)}.crefat.green{background:rgba(26,127,55,.1)}
+.cregrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cregrid div{background:rgba(127,127,127,.08);border-radius:8px;padding:6px 8px;min-width:0}.cregrid span{display:block;font-size:10.5px;opacity:.65}.cregrid b{font-size:14px}
+.crespark{display:flex;align-items:flex-end;gap:2px;height:22px}.crespark i{flex:1;background:#1f6feb;opacity:.55;border-radius:2px 2px 0 0;min-height:0}`;
+(()=>{try{const s=document.createElement('style');s.textContent=CRE_CSS;document.head.appendChild(s)}catch(e){}})();
+
 window.drMeta=async()=>{const r=drRead();const d=r.perf||addDays(DR.d,-1);let D=metaDays(DR.cid)[d];if(!D&&metaOn()){try{await metaSync(DR.cid,4)}catch(e){}D=metaDays(DR.cid)[d]}if(!D)return toast('No Meta numbers for '+fmtD(d)+' yet');
-  const T=Object.keys(D.k||{}).filter(k=>D.k[k]>0);if(T.length)r.types=CTK.filter(k=>T.includes(k));r.perf=d;r.split=r.types.length>1;r.spend=D.sp;r.types.forEach(k=>r['sp_'+k]=(D.k||{})[k]||0);r.rev=D.rev;r.orders=D.o;r.leads=D.ld;r.msgs=D.ms;r.reach=D.rc;r.impr=D.im;drRender();toast('Filled from Meta ✓ Check, then add your note')};
+  const T=Object.keys(D.k||{}).filter(k=>D.k[k]>0);if(T.length)r.types=CTK.filter(k=>T.includes(k));r.perf=d;r.split=r.types.length>1;r.spend=D.sp;r.types.forEach(k=>r['sp_'+k]=(D.k||{})[k]||0);r.rev=D.rev;r.orders=D.o;r.leads=D.ld;r.msgs=D.ms;r.reach=D.rc;r.impr=D.im;const bl=balOf(S.clients[DR.cid]);if(bl&&bl.v!=null)r.balance=Math.round(bl.v);drRender();toast('Filled from Meta ✓ Check, then add your note')};
 window.drSplit=v=>{const r=drRead();r.split=v;if(v&&r.spend&&!r.types.some(k=>r['sp_'+k]))r['sp_'+r.types[0]]=r.spend;drRender()};
 window.drPrev=function(){const r=drRead();if(!r)return;const c=S.clients[DR.cid];const x=drCalc(r,r.types);const T=r.types;
   const box=(v,l)=>`<div class="card stat" style="flex:1;min-width:90px;padding:10px"><div class="n" style="font-size:18px">${v}</div><div class="l">${l}</div></div>`;const f2=v=>v==null?'—':n2(v);
@@ -4474,7 +4598,7 @@ const NT={
  extrareq:{n:'Extra revision requested',r:['md']},clientrej:{n:'Client rejected work',r:['md']},impact:{n:'Shoot impact applied',r:['md']},
  signin:{n:'Someone links their account to a name',r:['owner']},sensitive:{n:'Client archived · member removed · package changed · roll-over · ads checklist paused',r:['owner']},
  holdcancel:{n:'Task put on hold or cancelled',r:['owner']},extraok:{n:'Extra revision approved',r:['owner']},adsrep:{n:'Ads report completed / sent',r:['owner']},
- adsdata:{n:'Ads Lab: meeting & creative requests, client files received',r:['am','mb','owner'],ess:1}, target:{n:'Target behind mid-month',r:['owner']},pkgdone:{n:'Client package fully delivered',r:['owner']},finance:{n:'Invoices to create · late clients · repeating expenses · contracts ending',r:['owner'],ess:1},reminder:{n:'Your reminders',r:['owner'],ess:1},ownreq:{n:'Someone asks the boss',r:['owner'],ess:1},meetreq:{n:'Client asks for a meeting (portal)',r:['am','owner'],ess:1},onbdone:{n:'Client sent onboarding answers (portal)',r:['am','owner'],ess:1},leadnext:{n:'Lead next step due',r:['owner','sales']},leadnew:{n:'New lead added',r:['owner','sales'],ess:1},leadprop:{n:'Proposal not answered (3 and 7 days)',r:['owner','sales']},leadmeet:{n:'After a sales meeting: set the next step',r:['owner','sales']},leadsum:{n:'Sunday leads summary',r:['owner','sales']},leadwon:{n:'Lead won: set up the new client',r:['owner','am']},reqreply:{n:'The boss answered your request',r:['all'],ess:1},owntodo:{n:'A to-do from the owner',r:['all'],ess:1},card:{n:'You received a card',r:['all'],ess:1}};
+ adsdata:{n:'Ads Lab: meeting & creative requests, client files received',r:['am','mb','owner'],ess:1}, target:{n:'Target behind mid-month',r:['owner']},pkgdone:{n:'Client package fully delivered',r:['owner']},finance:{n:'Invoices to create · late clients · repeating expenses · contracts ending',r:['owner'],ess:1},reminder:{n:'Your reminders',r:['owner'],ess:1},ownreq:{n:'Someone asks the boss',r:['owner'],ess:1},meetreq:{n:'Client asks for a meeting (portal)',r:['am','owner'],ess:1},fatigue:{n:'Creative fatigue warning (Meta)',r:['mb','am','owner']},adbal:{n:'Ad account balance running low (Meta)',r:['mb','am','owner'],ess:1},onbdone:{n:'Client sent onboarding answers (portal)',r:['am','owner'],ess:1},leadnext:{n:'Lead next step due',r:['owner','sales']},leadnew:{n:'New lead added',r:['owner','sales'],ess:1},leadprop:{n:'Proposal not answered (3 and 7 days)',r:['owner','sales']},leadmeet:{n:'After a sales meeting: set the next step',r:['owner','sales']},leadsum:{n:'Sunday leads summary',r:['owner','sales']},leadwon:{n:'Lead won: set up the new client',r:['owner','am']},reqreply:{n:'The boss answered your request',r:['all'],ess:1},owntodo:{n:'A to-do from the owner',r:['all'],ess:1},card:{n:'You received a card',r:['all'],ess:1}};
 const NROLE={all:'Everyone',sales:'Sales',am:'Account Manager / Coordinator',mb:'Media Buyer',md:'Marketing Director',owner:'Owner'};
 const myRoles=()=>{const r=['all'];if(has(ME,'am'))r.push('am');if(has(ME,'mb'))r.push('mb');if(has(ME,'md'))r.push('md');if(has(ME,'sales'))r.push('sales');if(isOwnerMe()||(MODE!=='live'&&ME?.admin))r.push('owner');return r};
 function ntOn(k){const T=NT[k];if(!T)return false;const cfg=(S.settings.main?.notif||{})[k];const roles=myRoles().filter(r=>T.r.includes(r));if(!roles.length)return false;
@@ -4559,6 +4683,9 @@ function buildNotifs(){if(!ME)return[];if(_nc.v===SBV&&_nc.me===ME.id)return _nc
   Object.entries(S.creq||{}).forEach(([uid,q])=>{if(!q||(!(q.mq||[]).length&&!q.onb))return;const c=Object.values(S.clients).find(x=>x.portalUid===uid);if(!c||!(recAm(c)===me||isOwnerMe()))return;const st=c.mreqSt||{};
     const ob=q.onb;if(ob&&ob.done&&ob.doneAt)add('onb:'+uid+':'+ob.doneAt,'onbdone',ob.doneAt,'🚀',`<b>${esc(c.name)}</b> sent their onboarding answers from the portal`,{client:c.id,tab:'you'});
     (q.mq||[]).forEach(x=>{if(!x||st[x.id])return;add('mq:'+x.id,'meetreq',x.at,'📅',`<b>${esc(c.name)}</b> asked for a meeting: ${esc(x.reason)} · ${fmtD(x.date)}, ${esc(x.slot)}, ${esc(x.mode)}<br><i>${esc(x.why)}</i>`,{client:c.id,tab:'you'})})});
+  if(has(ME,'mb')||has(ME,'am')||isOwnerMe()){Object.values(S.clients).filter(c=>c.meta&&(c.meta.accts||[]).length&&c.status!=='paused').forEach(c=>{const tm=c.team||{};const mine=isOwnerMe()||(has(ME,'mb')&&(tm.mb===me||!tm.mb))||(has(ME,'am')&&recAm(c)===me);if(!mine)return;
+    const b=balOf(c);if(b&&b.days!=null&&b.days<3){const dd=Math.floor(b.days);add('mbal:'+c.id+':'+T,'adbal',Math.min(Date.now(),b.at||Date.now()),'🏦',`<b>${esc(c.name)}</b>'s ad account has about <b>${b.days<1?'less than 1 day':dd+' day'+(dd===1?'':'s')}</b> of balance left (${fmtN(b.v,0)} ${esc(b.cur)}). Ask for a top-up`,{client:c.id})}
+    const F=creFatList(c.id);if(F.red.length||(has(ME,'am')&&F.red.length+F.yel.length>=2)){const L_=[...F.red,...F.yel];add('fat:'+c.id+':'+T,'fatigue',Math.min(Date.now(),dayStart(T)+9*36e5),'🎨',`<b>${esc(c.name)}</b>: ${F.red.length?F.red.length+' creative'+(F.red.length===1?'':'s')+' fatiguing':''}${F.red.length&&F.yel.length?', ':''}${F.yel.length?F.yel.length+' to watch':''} (${esc(L_[0].n)}). Get new creatives ready`,{client:c.id})}})}
   const seen=new Set();const list=out.filter(x=>!seen.has(x.id)&&seen.add(x.id)).sort((a,b)=>b.at-a.at).slice(0,150);_nc={v:SBV,me:ME.id,list};return list}
 const isRead=n=>n.at<=(ME.notifRead||0)||!!(ME.notifReadIds||{})[n.id];
 const unreadN=()=>buildNotifs().filter(n=>!isRead(n));
@@ -4697,7 +4824,7 @@ const A={
   rpCopy:async()=>{try{await navigator.clipboard.writeText(U.rpSummary||'');toast('Summary copied')}catch(e){toast('Could not copy on this device')}},
   ptPreview:el=>ptPreview(el.dataset.id),
   metaLink:el=>metaLinkModal(el.dataset.id),
-  metaSyncNow:async el=>{el.disabled=true;el.textContent='Syncing…';try{const r=await metaSync(el.dataset.id,7);toast(`Synced ${r.days} days from Meta`)}catch(e){toast('Sync failed: '+e.message)}render()},
+  metaSyncNow:async el=>{el.disabled=true;el.textContent='Syncing…';try{const r=await metaSync(el.dataset.id,7);let cn='';try{const k=await creSync(el.dataset.id,creDoc(el.dataset.id)?7:30);cn=` · ${k.n||0} creatives`}catch(e2){cn=' · creatives failed: '+e2.message}try{await metaBal(true)}catch(e3){}toast(`Synced ${r.days} days from Meta${cn}`)}catch(e){toast('Sync failed: '+e.message)}render()},
   mqBook:el=>{const c=S.clients[el.dataset.id];const q=c&&(S.creq||{})[c.portalUid];const x=((q&&q.mq)||[]).find(y=>y.id===el.dataset.q);if(!x)return;const st={'Morning (10 AM – 1 PM)':['11:00','12:00'],'Afternoon (1 – 5 PM)':['14:00','15:00'],'Evening (5 – 8 PM)':['18:00','19:00']}[x.slot]||['12:00','13:00'];
     upd('clients',c.id,{mreqSt:{...(c.mreqSt||{}),[x.id]:{st:'booked',at:Date.now(),by:ME.id}}});meetingModal(null,{client:c.id,title:`${x.reason} · ${c.name}`,notes:`Requested from the portal (${x.mode}):\n${x.why}`,date:x.date,start:st[0],end:st[1]})},
   mqMark:el=>{const c=S.clients[el.dataset.id];if(!c)return;upd('clients',c.id,{mreqSt:{...(c.mreqSt||{}),[el.dataset.q]:{st:el.dataset.st,at:Date.now(),by:ME.id}}});toast(el.dataset.st==='booked'?'Marked as booked':'Declined. Let them know on WhatsApp')},
@@ -5003,7 +5130,7 @@ function buildPortal(cid){const c=S.clients[cid];if(!c)return null;const m=curMo
   return {v:1,dsrc,shoots,meets,cogs:gtBiz(cid)==='ecom'?1:0,client:c.name,m,mLabel:fmtM(m),am:mname(recAm(c))!=='—'?mname(recAm(c)):'',
     deliv:d.rows.filter(r=>r.target||r.done).map(r=>({u:WF[r.k].unit,mask:WF[r.k].mask,done:r.done,target:r.target,wip:r.wip})),
     delivM:(()=>{const o={};for(let i=5;i>=0;i--){const mm=addMonth(m,-i);if(c.since&&mm<String(c.since).slice(0,7))continue;const dd=delivery(cid,mm);const rows=dd.rows.filter(r=>r.target||r.done).map(r=>({u:WF[r.k].unit,mask:WF[r.k].mask,done:r.done,target:r.target,wip:mm===m?r.wip:0}));const items=Object.values(S.tasks).filter(t=>t.clientId===cid&&PT_TYPES.includes(t.type)&&t.status!=='cancelled'&&stageOf(t).final&&(t.month||'')===mm).map(t=>({title:t.title,type:WF[t.type]?.n||t.type,link:safeUrl(t.finalLink)})).slice(0,60);if(rows.length||items.length||mm===m)o[mm]={rows,items}}return o})(),
-    waiting,pipeline,done,cal,shoot,ads:reps,mqs:c.mreqSt||{},onbOn:!!c.portalOnb,biz:gtBiz(cid),daily,dtypes:dty.length?CTK.filter(k=>dty.includes(k)):cTypes(c),note:c.portalNote||'',noteAt:c.portalNoteAt||0}}
+    cre:creForPortal(cid),waiting,pipeline,done,cal,shoot,ads:reps,mqs:c.mreqSt||{},onbOn:!!c.portalOnb,biz:gtBiz(cid),daily,dtypes:dty.length?CTK.filter(k=>dty.includes(k)):cTypes(c),note:c.portalNote||'',noteAt:c.portalNoteAt||0}}
 const ptHash=o=>{try{return JSON.stringify(o)}catch(e){return ''}};
 async function portalSync(force){if((MODE!=='live'&&!window.PT_TEST)||READONLY||!ME||!(isMgr(ME)||isOwnerMe()||ME.admin))return;if(LOADED.size<COLS.length)return;
   for(const c of Object.values(S.clients)){if(!c.portalUid)continue;const o=buildPortal(c.id);if(!o)continue;const h=ptHash(o);if(!force&&PORTAL_SYNC[c.id]===h)continue;
@@ -5060,6 +5187,7 @@ const ptM=m=>m?pd(m+'-01').toLocaleDateString(PTLOC(),{month:'long',year:'numeri
 const ptMs=m=>PTL()==='ar'?pd(m+'-01').toLocaleDateString(PTLOC(),{month:'long'}):fmtM(m).split(' ')[0].slice(0,3);
 const ptLangBtn=()=>`<button type="button" class="ptlang" data-ptlang>${PTL()==='ar'?'English':'العربية'}</button>`;
 const PT_AR={
+ '🎨 Creatives':'🎨 الإعلانات','Last 14 days':'آخر 14 يوم','Active only':'النشطة فقط','Most spend':'الأعلى صرفاً','Best results':'أفضل نتائج','Highest CTR':'أعلى نسبة نقر','Best hook rate':'أفضل نسبة جذب','Spend':'الصرف','Cost per order':'تكلفة الطلب','Cost per lead':'تكلفة العميل المحتمل','Cost per message':'تكلفة الرسالة','Hook rate':'نسبة الجذب','Hold rate':'نسبة المشاهدة الكاملة','Video':'فيديو','Image':'صورة','● Active':'● نشط','Paused':'متوقف','🏆 Top':'🏆 الأفضل','⚠ No results yet':'⚠ لا نتائج بعد',
  'Client portal':'بوابة العميل','From your team':'من فريقك',"Here's where everything stands right now.":'هنا تجد آخر حالة لكل شيء.',
  '⏳ Waiting for you':'⏳ بانتظار ردك','Waiting for you':'بانتظار ردك','Your approval keeps everything on schedule. The buttons send your answer to us on WhatsApp.':'موافقتك تحافظ على سير العمل في موعده. الأزرار ترسل ردك لنا على واتساب.',
  'Open to review ↗':'افتح للمراجعة ↗','✓ Approve':'✓ موافقة','Request changes':'طلب تعديلات','Undo':'تراجع','✓ You approved this':'✓ وافقت على هذا','✏️ You asked for changes':'✏️ طلبت تعديلات',
@@ -5325,7 +5453,7 @@ function portalHTML(p,resp,preview){resp=resp||{};PT_CUR=p;const r=k=>resp[k];co
     ${p.done.length?`<details class="ptdone"><summary>✓ ${p.done.length} finished this month</summary>${p.done.map(x=>`<div class="ptpi"><span class="ptst done">Done</span><b>${esc(x.title)}</b><span class="pts">${esc(x.type)}</span>${x.link?`<a class="ptlink" href="${esc(x.link)}" target="_blank" rel="noopener">View ↗</a>`:''}</div>`).join('')}</details>`:''}</section>
   ${(()=>{const ev=[...(p.shoots||[]).map(x=>({...x,k:'s'})),...(p.meets||[]).map(x=>({...x,k:'m'}))].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));return `<section class="ptc"><h2>🗓 Shoots & meetings</h2>${ev.length?ev.map(x=>`<div class="ptpi"><span class="ptst ${x.k==='s'?'wip':'you'}">${x.k==='s'?'🎬 Shoot':'🤝 Meeting'}</span><b>${fd(x.date)}${x.start?' · '+esc(x.start)+(x.end?' – '+esc(x.end):''):''}</b><span class="pts">${x.k==='m'?esc(x.title)+(x.who?' · with '+esc(x.who):''):''}${x.loc?(x.k==='m'?' · ':'')+'📍 '+esc(x.loc):''}</span>${x.link?`<a class="ptlink" href="${esc(x.link)}" target="_blank" rel="noopener">Join ↗</a>`:''}</div>`).join(''):'<p class="ptsub">No shoots or meetings booked in the next two months.</p>'}${ptMeetReqHTML(p,preview)}</section>`})()}
   <section class="ptc"><h2>📅 Content calendar</h2>${p.cal.length?[...new Set(p.cal.map(s=>s.date.slice(0,7)))].map(mm=>`<div class="ptsub" style="margin:10px 0 8px;font-weight:600">${esc(ptM(mm))}</div><div class="ptcal">${p.cal.filter(s=>s.date.startsWith(mm)).map(s=>`<div class="ptcd"${s.past?' style="opacity:.55"':''}><div class="ptdt">${fd(s.date)}</div><div>${s.ic} ${esc(s.f)}</div><span class="ptst ${s.st==='approved'||s.st==='scheduled'||s.st==='published'?'done':s.st==='ready'?'you':'wip'}">${esc(s.st==='todo'&&s.stage?s.stage:({todo:'Planned',ready:'Waiting for you',approved:'Approved ✓',scheduled:'Scheduled',published:'Published'})[s.st]||s.st)}</span></div>`).join('')}</div>`).join(''):'<p class="ptsub">This month’s and next month’s posts will show here.</p>'}</section>
-  ${ptDailyHTML(p)}${ptMonthlyHTML(p)}
+  ${ptDailyHTML(p)}${ptMonthlyHTML(p)}${creSec('p')}
   ${portalBillHTML(p.bill,p.client,fd,preview)}
   ${p.cogs?`<section class="ptc"><h2>🧮 Your product costs</h2><p class="ptsub">Add what each product costs you (product, shipping, packaging, returns). We use it to know the lowest ROAS where ads still make you money, so we can scale safely.</p><button class="ptb ok" style="margin-top:12px" ${preview?'disabled':'onclick="ptCogs()"'}>Open the cost sheet</button></section>`:''}
   <section class="ptc ptct"><div class="sp"><b>Questions?</b><div class="pts">${p.am?esc(p.am)+' is your account manager.':'Your account manager is one message away.'}</div></div><a class="ptb ok" href="https://wa.me/201011058068?text=${encodeURIComponent('Hi, this is '+p.client+' ')}" target="_blank" rel="noopener">WhatsApp us</a></section>
