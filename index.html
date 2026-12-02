@@ -4579,7 +4579,7 @@ function adsReportBox(t,ed){const r=t.rep||{};const c=repCalc(r);const pv=prevRe
   const inp=(k,l,val)=>`<label class="f">${esc(l)}<input type="text" inputmode="decimal" value="${esc(val??'')}" data-ch="rep" data-k="${k}" ${dis}></label>`;
   const ta=(k,l,ph)=>`<label class="f full">${esc(l)}<textarea data-ch="rep" data-k="${k}" placeholder="${esc(ph||'')}" ${dis}>${esc(k.split('.').reduce((o,x)=>o?.[x],r)||'')}</textarea></label>`;
   const cons=r.concepts||[];
-  return `<div class="card" style="margin-bottom:16px;border-color:#BDE7EE"><div class="row" style="margin-bottom:10px">${maskEl('fox')}<h2 class="sp" style="margin:0">Monthly report · ${fmtM(t.month||curMonth())}</h2><button class="btn sm bl" data-a="repPreview">Preview report</button></div>
+  return `<div class="card" style="margin-bottom:16px;border-color:#BDE7EE"><div class="row" style="margin-bottom:10px">${maskEl('fox')}<h2 class="sp" style="margin:0">Monthly report · ${fmtM(t.month||curMonth())}</h2>${ed&&(S.clients[t.clientId]?.meta?.accts||[]).length?`<button class="btn sm pri" onclick="repMeta('${t.id}',this)">⚡ Fill from Ads Manager</button>`:''}<button class="btn sm bl" data-a="repPreview">Preview report</button></div>
    <div class="tiny muted" style="margin-bottom:12px">${pv?`Compared automatically with <b>${fmtM(pv.month)}</b>'s report.`:'No report for last month yet, so month-on-month comparison will start next month.'} Grey numbers are calculated for you.</div>
    <h3>1 · Performance overview</h3><div class="grid g3" style="gap:8px;margin-bottom:10px">${RF.map(([k,l])=>inp(k,l,r[k])).join('')}</div>
    <div class="grid g3" style="gap:8px;margin-bottom:6px">${HEAD.map(([k,l,u,d,dir])=>`<div style="background:#FAF9F7;border-radius:12px;padding:10px 12px"><div class="tiny muted">${esc(l)}</div><div style="font-weight:600">${u&&c[k]!=null?u+' ':''}${fmtN(c[k],d)}${k==='roas'&&c[k]!=null?'x':''}</div>${momChip(c[k],pc[k],dir)}</div>`).join('')}</div>
@@ -4594,6 +4594,29 @@ function adsReportBox(t,ed){const r=t.rep||{};const c=repCalc(r);const pv=prevRe
      <label class="f" style="margin-top:6px">Note<input type="text" value="${esc(x.note||'')}" data-ch="con" data-i="${i}" data-k="note" ${dis}></label></div>`).join('')}
    ${ed?`<button class="btn sm" data-a="conAdd">+ Add concept</button>`:''}`}
    <h3 style="margin-top:14px">4 · What we're testing this month</h3><div class="grid g2" style="gap:8px">${ta('test.hooks','New hooks','')}${ta('test.formats','New formats','')}${ta('test.offer','New offer','')}${ta('test.audience','New audience','')}</div></div>`}
+/* ⚡ Fill the monthly report from Meta Ads Manager */
+window.repMeta=async(tid,btn)=>{const t=S.tasks[tid];if(!t)return;const c=S.clients[t.clientId];const M=c&&c.meta;if(!M||!(M.accts||[]).length)return toast('Link this client’s Meta ad account first (client page)');
+  if(!metaOn())return toast('Meta works on the website version of the OS');
+  const m=t.month||curMonth();const since=m+'-01';const end=addDays(addMonth(m,1)+'-01',-1);const y=addDays(today(),-1);const until=end<y?end:y;if(until<since)return toast('No full day in '+fmtM(m)+' yet');
+  if(btn){btn.disabled=true;btn.textContent='Pulling from Meta…'}
+  try{const T={sp:0,im:0,rc:0,lc:0,vv:0,rev:0,o:0};const P={fb:{sp:0,rev:0},ig:{sp:0,rev:0}};const rows=[],ads={};
+    for(const a of M.accts){const j=await metaCall(`/month?act=${encodeURIComponent(a)}&since=${since}&until=${until}`);if(j.tot)Object.keys(T).forEach(k=>T[k]+=j.tot[k]||0);
+      (j.plat||[]).forEach(x=>{const k=x.p==='instagram'?'ig':'fb';P[k].sp+=x.sp;P[k].rev+=x.rev});
+      const z=await metaCall(`/ads?act=${encodeURIComponent(a)}&since=${since}&until=${until}`);rows.push(...(z.rows||[]));Object.assign(ads,z.ads||{})}
+    const f=!!String(M.filter||'').trim();if(f){const D=metaDays(c.id);T.sp=0;T.im=0;T.lc=0;Object.entries(D).forEach(([d,x])=>{if(d<since||d>until)return;T.sp+=x.sp||0;T.im+=x.im||0;T.lc+=Object.values(x.lk||{}).reduce((q,v)=>q+v,0)})}
+    const r2=n=>Math.round(n*100)/100;const fill={spend:r2(T.sp)};
+    if(T.lc){fill.clicks=Math.round(T.lc);fill.cpc=r2(T.sp/T.lc)}if(T.im&&T.lc)fill.ctr=r2(T.lc/T.im*100);
+    if(!f){if(T.rc){fill.reach=Math.round(T.rc);fill.freq=r2(T.im/T.rc)}if(T.vv)fill.views=Math.round(T.vv);
+      fill.ch={...(t.rep?.ch||{}),fb:{...(t.rep?.ch?.fb||{}),spend:r2(P.fb.sp),sales:r2(P.fb.rev)},ig:{...(t.rep?.ch?.ig||{}),spend:r2(P.ig.sp),sales:r2(P.ig.rev)}}}
+    const agg={};rows.forEach(x=>{const a=ads[x.id];if(!a||!metaMatch(c,a.camp))return;const g=agg[x.id]||(agg[x.id]={id:x.id,sp:0,im:0,lc:0,o:0,rev:0,v3:0});['sp','im','lc','o','rev','v3'].forEach(k=>g[k]+=x[k]||0)});
+    const L=Object.values(agg).filter(g=>g.sp>0);const tot=L.reduce((q,g)=>q+g.sp,0);
+    const top=L.filter(g=>g.sp>=tot*0.05&&g.o).sort((a,b)=>b.rev/b.sp-a.rev/a.sp).slice(0,3);const pick=top.length?top:L.sort((a,b)=>b.sp-a.sp).slice(0,3);
+    let addedC=0;if(!(t.rep?.concepts||[]).length&&!t.rep?.noCon&&pick.length){fill.concepts=pick.map(g=>{const a=ads[g.id]||{};return {name:a.n||'Ad',format:a.vid?'Video':'Image',spend:String(Math.round(g.sp)),purchases:String(Math.round(g.o)),cpa:g.o?String(r2(g.sp/g.o)):'',ctr:g.im?String(r2(g.lc/g.im*100)):'',hook:a.vid&&g.im?String(r2(g.v3/g.im*100)):'',roas:g.sp&&g.rev?String(r2(g.rev/g.sp)):'',top:!!top.length,note:a.prev?'Preview: '+a.prev:''}});addedC=fill.concepts.length}
+    const rep={...(t.rep||{}),...Object.fromEntries(Object.entries(fill).map(([k,v])=>[k,typeof v==='number'?String(v):v]))};
+    await upd('tasks',t.id,{rep});try{repSyncKpi(S.tasks[t.id]||t)}catch(e){}render();
+    alertBox(`<b>Filled from Meta (${fmtD(since)} – ${fmtD(until)})</b><br>Ad spend, link clicks, CPC, CTR${f?'':', reach, frequency, views, and Facebook / Instagram spend & sales'}${addedC?`, and the top ${addedC} creatives as concepts`:''}.<br><br><b>Still fill yourself:</b> gross sales, returns %, shipping, total orders, items sold and AOV (these come from the store, not Meta)${f?'. Reach and channels are skipped because this client shares the ad account with other brands':''}.`)}
+  catch(e){toast('Meta error: '+e.message)}finally{if(btn){btn.disabled=false;btn.textContent='⚡ Fill from Ads Manager'}}};
+
 function repSet(t,path,val){const parts=path.split('.');const obj={};let o=obj;parts.forEach((p,i)=>{if(i===parts.length-1)o[p]=val;else o=o[p]={}});return obj}
 async function repSyncKpi(t){const c=repCalc(S.tasks[t.id]?.rep);const pid=t.clientId+'_'+(t.month||curMonth()).replace('-','');const map={revenue:c.gross,sales:c.orders,roas:c.roas!=null?+c.roas.toFixed(2):null};
   const K=monthKpis(t.clientId,t.month||curMonth());const act={};K.list.forEach(x=>{if(map[x.k]!=null)act[x.k]=map[x.k]});if(!Object.keys(act).length)return;
