@@ -2117,7 +2117,7 @@ function dailyModal(cid,d){const c=S.clients[cid];if(!c)return;const ex=drGet(d,
 const META_URL='https://scalelab-meta.nour-almokahal.workers.dev';
 const metaOn=()=>!!window.SL_FB&&MODE==='live';
 const metaCan=()=>!!ME&&(isOwnerMe()||isMgr(ME)||ME.admin);
-async function metaCall(path){const tk=await firebase.auth().currentUser.getIdToken();const r=await fetch(META_URL+path,{headers:{Authorization:'Bearer '+tk}});const j=await r.json().catch(()=>({error:'Bad reply'}));if(!r.ok||j.error)throw new Error(j.error||('Error '+r.status));return j}
+async function metaCall(path,body){const tk=await firebase.auth().currentUser.getIdToken();const r=await fetch(META_URL+path,body?{method:'POST',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify(body)}:{headers:{Authorization:'Bearer '+tk}});const j=await r.json().catch(()=>({error:'Bad reply'}));if(!r.ok||j.error)throw new Error(j.error||('Error '+r.status));return j}
 const metaDocId=(m,cid)=>'m_'+m.replace('-','')+'_'+cid;
 function metaDays(cid){const o={};Object.values(S.checklist).forEach(x=>{if(x&&x.id&&x.id.startsWith('m_')&&x.c===cid&&x.md)Object.assign(o,x.md)});return o}
 function metaMatch(c,name){const f=String((c.meta||{}).filter||'').trim();if(!f)return true;const n=String(name||'').toLowerCase();return f.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).some(w=>n.includes(w))}
@@ -2357,10 +2357,23 @@ async function shopLinkModal(cid){const c=S.clients[cid];openModal(`<h2>🛍 Lin
   const cur=(c.shop||{}).d||'';
   $('#slBody').innerHTML=L.length?`<div class="small" style="margin-bottom:10px">Pick ${esc(c.name)}’s store. Only stores where the <b>Scale Lab Reports</b> app is installed show here.</div>${L.map(s=>`<label class="row" style="gap:8px;padding:8px 0;border-bottom:1px solid var(--soft);cursor:pointer"><input type="radio" name="slS" value="${esc(s.shop)}" style="width:auto" ${s.shop===cur?'checked':''}><span class="sp"><b>${esc(s.name||s.shop)}</b><div class="tiny muted">${esc(s.host||s.shop)}${s.err?' · ⚠ '+esc(s.err):''}</div></span></label>`).join('')}
     <div class="row" style="margin-top:12px;gap:8px">${cur?`<button class="btn dan" id="slOff">Unlink</button>`:''}<span class="sp"></span><button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" id="slOk">Save & sync</button></div>`
-    :`<p>No store is connected yet. Install the <b>Scale Lab Reports</b> app on the store first (Shopify Dev Dashboard → Scale Lab Reports → Test app → pick the store).</p>`;
+    :`<p>No store is connected yet. Install the client’s Scale Lab Reports app on the store first (use the install link below).</p>`;
+  if(isOwnerMe())$('#slBody').insertAdjacentHTML('beforeend',shopKeysHTML(c));
+  const kb=$('#skSave');if(kb)kb.onclick=()=>shopKeysSave(c);
   const ok=$('#slOk');if(ok)ok.onclick=async()=>{const v=(document.querySelector('input[name=slS]:checked')||{}).value;if(!v)return toast('Pick a store');const s=L.find(x=>x.shop===v)||{};ok.disabled=true;ok.textContent='Syncing…';
     await upd('clients',cid,{shop:{d:v,name:s.name||'',cur:s.cur||'EGP'}});try{const r=await shopSync(cid,60);toast(`Store linked ✓ ${r.days||0} days synced`)}catch(e){await upd('clients',cid,{shop:{d:v,name:s.name||'',cur:s.cur||'EGP',err:String(e.message||e).slice(0,160)}});toast('Linked, but sync failed: '+e.message)}closeModal();render()};
   const off=$('#slOff');if(off)off.onclick=async()=>{await upd('clients',cid,{shop:null});closeModal();render();toast('Store unlinked')}}
+/* owner only: keys of the client's Shopify app (one app per client store) */
+const shopSlug=c=>String(c.name||c.id).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'store';
+function shopKeysHTML(c){return `<details style="margin-top:14px;border-top:1px solid var(--soft);padding-top:10px"><summary class="small" style="cursor:pointer;font-weight:600">🔑 Shopify app keys (owner only)</summary>
+ <div class="tiny muted" style="margin:6px 0 8px">Paste the Client ID and Client secret from Dev Dashboard → the client’s app → Overview → Credentials. They go straight to the Scale Lab server and are never shown again.</div>
+ <label class="tiny">App name in links<input id="skH" value="${esc(shopSlug(c))}"></label>
+ <label class="tiny">Client ID<input id="skK" autocomplete="off" spellcheck="false"></label>
+ <label class="tiny">Client secret<input id="skS" type="password" autocomplete="new-password" spellcheck="false"></label>
+ <div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn pri" id="skSave">Save keys</button></div><div id="skOut" class="tiny" style="margin-top:8px"></div></details>`}
+async function shopKeysSave(c){const h=$('#skH').value.trim(),k=$('#skK').value.trim(),s=$('#skS').value.trim();if(!h||!k||!s)return toast('Fill all three');const b=$('#skSave');b.disabled=true;b.textContent='Saving…';
+  try{const r=await metaCall('/shopify/app',{h,k,s});$('#skK').value='';$('#skS').value='';$('#skOut').innerHTML=`✅ Keys saved for <b>${esc(r.h)}</b>.<div style="margin-top:6px">App URL: <code style="user-select:all">${esc(r.installUrl)}</code></div><div>Redirect URL: <code style="user-select:all">${esc(r.callback)}</code></div><div class="muted" style="margin-top:6px">Next: open the install link from the Dev Dashboard (Distribution) while logged in to the client’s store, approve, then come back here and pick the store.</div>`}
+  catch(e){$('#skOut').innerHTML=`<span style="color:var(--red)">${esc(e.message)}</span>`}b.disabled=false;b.textContent='Save keys'}
 /* portal: store numbers + low stock */
 function shopForPortal(cid){const c=S.clients[cid];if(!shopOn(c))return null;const D=shopDays(cid);const lo=addDays(today(),-400);const days={};Object.entries(D).forEach(([d,x])=>{if(d>=lo&&d<today())days[d]={o:x.o,gs:x.gs,disc:x.disc,ret:x.ret}});return {cur:c.shop.cur||'EGP',days,low:shopLow(cid).slice(0,20).map(p=>({n:p.n,q:p.q,img:p.img,out:p.out,low:p.low}))}}
 function ptStoreTiles(p,f,t,pf,pt,tile,spA,spB){const S_=p.store;if(!S_)return;const sum=(a,b)=>{const s={o:0,gs:0,disc:0,ret:0};Object.entries(S_.days||{}).forEach(([d,x])=>{if(d<a||d>b)return;s.o+=x.o||0;s.gs+=x.gs||0;s.disc+=x.disc||0;s.ret+=x.ret||0});s.net=s.gs-s.disc-s.ret;return s};
