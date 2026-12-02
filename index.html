@@ -3270,7 +3270,7 @@ function vCcal(){if(U.ccMode==='week')return vCcalWeek();const cc=ccState();cons
   const T=today();
   return `<div class="row" style="margin-bottom:14px;gap:8px;flex-wrap:wrap"><div class="seg"><button class="on" data-a="ccMode" data-v="month">One client · month</button><button data-a="ccMode" data-v="week">All clients · week</button></div><select style="width:auto" data-ch="ccClient">${visClients().map(x=>`<option value="${x.id}" ${x.id===cid?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
     <button class="btn sm" data-a="ccMonth" data-v="-1">‹</button><b>${fmtM(m)}</b><button class="btn sm" data-a="ccMonth" data-v="1">›</button><span class="sp"></span>
-    ${(CANVA_ON&&sl.length)?ccCanvaBtn(cid,m):''}${sl.length?`<button class="btn sm pri" data-a="ccExportAll">🖼 Save all pages</button><button class="btn sm" data-a="ccExport">One page</button><button class="btn sm" data-a="ccCanva">📋 Copy for Canva</button><button class="btn sm" data-a="ccCaps">📋 Copy captions</button>`:''}
+    ${(CANVA_ON&&sl.length)?ccCanvaBtn(cid,m):''}${sl.length?`${ed?'<button class="btn sm" data-a="ccBulk">📝 Edit all / paste captions</button>':''}<button class="btn sm pri" data-a="ccExportAll">📄 Save as PDF</button><button class="btn sm" data-a="ccExport">One page</button><button class="btn sm" data-a="ccCanva">📋 Copy for Canva</button><button class="btn sm" data-a="ccCaps">📋 Copy captions</button>`:''}
     ${ed&&sl.length?(selM?`<span class="small"><b>${sel.size}</b> selected</span><button class="btn sm" data-a="ccSelAll">Select all</button><select style="width:auto" data-ch="ccBulkSt" ${sel.size?'':'disabled'}><option value="">Set status…</option>${Object.entries(CCST).map(([k,[l]])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="btn sm dan" data-a="ccDelSel" ${sel.size?'':'disabled'}>🗑 Delete selected</button><button class="btn sm" data-a="ccSelMode">Done</button>`:`<button class="btn sm" data-a="ccSelMode">☑ Select</button><button class="btn sm dan" data-a="ccClear">🗑 Clear month</button>`):''}
     ${ed?(sl.length?`<button class="btn sm" data-a="ccGen" data-v="keep">↻ Re-spread dates</button>`:`<button class="btn sm pri" data-a="ccGen" data-v="">✨ Generate calendar</button>`):''}</div>
    <div class="grid g4" style="margin-bottom:14px">${sbox(sl.length,'Pieces this month','',tgt.map(([k,n])=>n+' '+(n>1?CCF[k][0].toLowerCase().replace(/y$/,'ie')+'s':CCF[k][0].toLowerCase())).join(' · ')||'no deliverables set')}${sbox(capd+' / '+sl.length,'Captions written',capd<sl.length?'var(--monkey)':'var(--green)')}${sbox(by('approved')+by('scheduled')+by('published'),'Client approved')}${sbox(by('published'),'Published','var(--green)')}</div>
@@ -3336,11 +3336,70 @@ async function ccExportAll(){const cc=ccState();const pages=ccPages(cc.cid,cc.m)
   el.innerHTML=`<div class="pbar"><b class="sp">${esc(c.name)} · ${fmtM(cc.m)}</b><span id="ccProg" class="small">Preparing page 1 of ${pages.length}…</span><button class="btn" onclick="document.getElementById('printArea').remove()">Close</button></div>`;
   const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-20000px;top:0;width:1440px';document.body.appendChild(tmp);const urls=[];
   try{try{await document.fonts.ready}catch(e){}for(let i=0;i<pages.length;i++){const pr=$('#ccProg');if(pr)pr.textContent=`Preparing page ${i+1} of ${pages.length}…`;tmp.innerHTML=ccPageHtml(cc.cid,pages[i],cc.m);
-    const cv=await html2canvas(tmp.firstElementChild,{scale:1.5,backgroundColor:'#000000',logging:false,windowWidth:1500,onclone:d=>{const st=d.createElement('style');st.textContent='.ccpage, .ccpage *{letter-spacing:normal!important}';d.head.appendChild(st)}});urls.push(cv.toDataURL('image/jpeg',0.92))}}
+    const cv=await html2canvas(tmp.firstElementChild,{scale:1.5,backgroundColor:'#000000',logging:false,windowWidth:1500,onclone:d=>{const st=d.createElement('style');st.textContent='.ccpage, .ccpage *{letter-spacing:normal!important}';d.head.appendChild(st)}});urls.push({url:cv.toDataURL('image/jpeg',0.9),w:cv.width,h:cv.height})}}
   catch(e){console.warn(e);tmp.remove();return toast('Could not create the pages')}tmp.remove();
-  if(!$('#printArea'))return;$('#printArea').innerHTML=`<div class="pbar" style="flex-wrap:wrap"><b class="sp">${esc(c.name)} · ${fmtM(cc.m)} · ${urls.length} pages</b><button class="btn" onclick="document.getElementById('printArea').remove()">Close</button></div>
-   <div style="max-width:900px;margin:0 auto 12px;background:#fff;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.7">✅ All ${urls.length} pages are ready.<br><b>To make a PDF:</b> press and hold each page → <b>Download image</b> (on a computer: right-click → Save image as…). Then in your gallery select all ${urls.length} pages → <b>Print</b> → <b>Save as PDF</b>.</div>
-   ${urls.map((u,i)=>`<div style="max-width:900px;margin:0 auto 14px"><div class="tiny" style="color:#555;margin-bottom:4px">Page ${i+1} · ${esc(ccLbl(pages[i]))}</div><img src="${u}" alt="${esc(c.name)} content calendar page ${i+1}" style="width:100%;display:block;border-radius:8px"></div>`).join('')}`}
+  if(!$('#printArea'))return;const fn=(c.name+' Content Calendar '+fmtM(cc.m)).replace(/[^\w\-]+/g,'-')+'.pdf';let pdf;try{pdf=jpgPdf(urls,960,540)}catch(e){console.warn(e);return toast('Could not create the PDF')}
+  $('#printArea').innerHTML=`<div class="pbar" style="flex-wrap:wrap"><b class="sp">${esc(c.name)} · ${fmtM(cc.m)} · ${urls.length} pages</b><span id="ccPdfBtns" class="row" style="gap:8px"></span><button class="btn" onclick="document.getElementById('printArea').remove()">Close</button></div>
+   <div style="max-width:900px;margin:0 auto 12px;background:#fff;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.7">✅ Your PDF is ready: <b>${esc(fn)}</b> (${urls.length} pages, ${(pdf.size/1048576).toFixed(1)} MB). It downloads by itself. On a phone, use <b>📤 Share</b> to send it straight to WhatsApp.</div>
+   <div style="max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">${urls.map((u,i)=>`<div><div class="tiny" style="color:#ddd;margin-bottom:3px">${i+1} · ${esc(ccLbl(pages[i]))}</div><img src="${u.url}" alt="page ${i+1}" style="width:100%;display:block;border-radius:6px"></div>`).join('')}</div>`;
+  pdfDeliver(pdf,fn,$('#ccPdfBtns'))}
+/* ===== 📄 PDF from page images (no library) ===== */
+function jpgPdf(imgs,pw,ph){const enc=new TextEncoder();const parts=[];let len=0;const offs=[];
+  const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  const obj=(n,body)=>{offs[n]=len;add(`${n} 0 obj\n`);body();add('\nendobj\n')};
+  const N=imgs.length;const kids=[];for(let i=0;i<N;i++)kids.push(`${3+i*3} 0 R`);
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1,()=>add('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>add(`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${N} >>`));
+  imgs.forEach((im,i)=>{const p=3+i*3,img=p+1,cs=p+2;const bin=atob(im.url.split(',')[1]);const by=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)by[k]=bin.charCodeAt(k);
+    obj(p,()=>add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im${i} ${img} 0 R >> >> /Contents ${cs} 0 R >>`));
+    obj(img,()=>{add(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${by.length} >>\nstream\n`);add(by);add('\nendstream')});
+    const c=`q ${pw} 0 0 ${ph} 0 0 cm /Im${i} Do Q`;obj(cs,()=>add(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`))});
+  const n=3+N*3;const xo=len;let x=`xref\n0 ${n}\n0000000000 65535 f \n`;for(let i=1;i<n;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  add(x+`trailer\n<< /Size ${n} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
+async function pdfDeliver(blob,fn,box){const file=(()=>{try{return new File([blob],fn,{type:'application/pdf'})}catch(e){return null}})();
+  let dl=null;try{dl=await window.claude?.use?.('downloads')}catch(e){}
+  const save=async()=>{if(dl){try{await dl.save({filename:fn,data:blob,mimeType:'application/pdf'});toast('PDF saved')}catch(e){toast('Could not save')}return}
+    const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)};
+  const share=file&&navigator.canShare&&navigator.canShare({files:[file]})?async()=>{try{await navigator.share({files:[file],title:fn})}catch(e){}}:null;
+  if(box){box.innerHTML='';const b=document.createElement('button');b.className='btn pri';b.textContent='⬇ Download PDF';b.onclick=save;box.appendChild(b);
+    if(share){const s=document.createElement('button');s.className='btn';s.textContent='📤 Share (WhatsApp…)';s.onclick=share;box.appendChild(s)}}
+  if(!dl)save()}
+/* ===== 📝 content calendar: edit the whole month on one screen + paste captions in bulk ===== */
+function ccTsv(t){const rows=[];let row=[],cell='',q=false;t=String(t||'').replace(/\r\n?/g,'\n');
+  for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch;continue}
+    if(ch==='"'&&cell==='')q=true;else if(ch==='\t'){row.push(cell);cell=''}else if(ch==='\n'){row.push(cell);rows.push(row);row=[];cell=''}else cell+=ch}
+  row.push(cell);rows.push(row);return rows.filter(r=>r.some(c=>c.trim()))}
+function ccSplitCaps(t){t=String(t||'');if(!t.trim())return [];
+  if(/^\s*-{3,}\s*$/m.test(t))return t.split(/^\s*-{3,}\s*$/m).map(s=>s.trim()).filter(Boolean);
+  if(t.includes('\t')||/^"/.test(t.trim()))return ccTsv(t).map(r=>r.reduce((a,b)=>b.trim().length>a.length?b.trim():a,''));
+  if(/\n\s*\n/.test(t))return t.split(/\n\s*\n+/).map(s=>s.trim()).filter(Boolean);
+  return t.split('\n').map(s=>s.trim()).filter(Boolean)}
+function ccBulkModal(){const cc=ccState();const cal=ccOf(cc.cid,cc.m);const c=S.clients[cc.cid];
+  const L=cal.slots.filter(s=>s.date&&s.date.slice(0,7)===cc.m).slice().sort((a,b)=>a.date.localeCompare(b.date)||((a.ord||0)-(b.ord||0)));
+  if(!L.length)return toast('Generate or add pieces first');
+  const fo=v=>Object.entries(CCF).map(([k,[l]])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('');
+  const so=v=>Object.entries(CCST).map(([k,[l]])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('');
+  openModal(`<h2>📝 ${esc(c.name)} · ${fmtM(cc.m)} · all pieces</h2>
+   <details class="card" style="padding:10px 12px;margin:0 0 12px" ${L.some(s=>!(s.cap||'').trim())?'open':''}><summary class="small" style="cursor:pointer"><b>📥 Paste many captions at once</b> <span class="muted">from Google Docs, Sheets or ChatGPT</span></summary>
+    <div class="tiny muted" style="margin:8px 0;line-height:1.6">Paste all the captions in order. Separate them with a line of <b>---</b>, or an empty line, or copy a whole column from Google Sheets. They fill the pieces below by date, No. 1 first.</div>
+    <textarea id="ccPaste" dir="auto" style="width:100%;min-height:110px" placeholder="Caption for piece 1…&#10;---&#10;Caption for piece 2…"></textarea>
+    <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><label class="small row" style="gap:6px"><input type="checkbox" id="ccPasteEmpty" style="width:auto" checked> Only fill pieces without a caption</label><span class="sp"></span><span id="ccPasteN" class="tiny muted"></span><button type="button" class="btn sm pri" id="ccPasteGo">Fill captions ↓</button></div></details>
+   <div id="ccBulk" style="max-height:58vh;overflow:auto">${L.map((s,i)=>`<div class="ccbr" data-id="${s.id}" style="display:grid;grid-template-columns:34px 130px 120px 1fr 150px;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--soft)">
+     <b class="small" style="padding-top:8px">${i+1}</b><input type="date" name="date" value="${esc(s.date)}"><div><select name="f">${fo(s.f)}</select><input type="text" name="pillar" value="${esc(s.pillar||'')}" placeholder="Pillar" style="margin-top:6px"></div>
+     <textarea name="cap" dir="auto" rows="3" placeholder="Caption…" style="min-height:64px">${esc(s.cap||'')}</textarea><select name="st">${so(s.st)}</select></div>`).join('')}</div>
+   <div class="row" style="margin-top:12px;gap:8px"><span class="tiny muted sp">Pieces with a new caption move from “Caption needed” to “Caption ready” by themselves.</span><button class="btn" data-a="closeModal">Close</button><button class="btn pri" id="ccBulkSave">Save all</button></div>`);
+  const md=$('#modal .mb');if(md)md.style.maxWidth='1100px';
+  const pv=()=>{const n=ccSplitCaps($('#ccPaste').value).length;$('#ccPasteN').textContent=n?n+' caption'+(n===1?'':'s')+' found':''};$('#ccPaste').oninput=pv;
+  $('#ccPasteGo').onclick=()=>{const caps=ccSplitCaps($('#ccPaste').value);if(!caps.length)return toast('Paste the captions first');const only=$('#ccPasteEmpty').checked;
+    const rows=[...document.querySelectorAll('#ccBulk .ccbr')].filter(r=>!only||!r.querySelector('[name=cap]').value.trim());let k=0;
+    rows.forEach(r=>{if(k>=caps.length)return;const ta=r.querySelector('[name=cap]');ta.value=caps[k++];ta.style.background='#FFF8DB'});
+    toast(`Filled ${k} caption${k===1?'':'s'}${caps.length>k?` · ${caps.length-k} left over (more captions than pieces)`:''}. Check, then Save all`)};
+  $('#ccBulkSave').onclick=async()=>{const cal2=ccOf(cc.cid,cc.m);const by={};document.querySelectorAll('#ccBulk .ccbr').forEach(r=>{const g=n=>r.querySelector(`[name=${n}]`).value;by[r.dataset.id]={date:g('date'),f:g('f'),pillar:g('pillar').trim(),cap:g('cap'),st:g('st')}});
+    let moved=[];const slots=cal2.slots.map(s=>{const v=by[s.id];if(!v)return s;const n={...s,...v,date:v.date||s.date};if(n.f!==s.f)n.plat=ccPlat(c,n.f);if(n.st==='todo'&&n.cap.trim()&&!(s.cap||'').trim())n.st='ready';if(n.date!==s.date)moved.push(n);return n}).sort((a,b)=>a.date.localeCompare(b.date));
+    if(await ccSave(cc.cid,cc.m,{...cal2,slots})===false)return;
+    moved.forEach(n=>{const tk=n.taskId&&S.tasks[n.taskId];if(tk&&(Number(tk.quantity)||1)===1)upd('tasks',tk.id,{publishDate:n.date})});closeModal();toast('Saved all pieces ✓')}}
+
 function ccCanvaText(){const cc=ccState();const pages=ccPages(cc.cid,cc.m).filter(p=>!p.cover);const head=['Post No','Date','Format','Platform','Caption','Status','Link'];
   const rows=pages.map(p=>[p.n,ccDate(p.x.date),CCF[p.x.f][0],String(p.x.plat||'').replace(/\s*\|\s*/g,' - '),p.x.cap||'',p.x.st==='published'?'Posted':p.x.st==='scheduled'?'Scheduled':'',p.x.link||''].map(v=>String(v).replace(/[\t\r\n]+/g,' ')).join('\t'));
   return [head.join('\t'),...rows].join('\n')}
@@ -4931,7 +4990,7 @@ const A={
   ccMonth:el=>{const cc=ccState();U.cc={...cc,m:addMonth(cc.m,+el.dataset.v)};U.ccSelMode=false;U.ccSel=new Set();render()},
   ccGen:el=>{const cc=ccState();const keep=el.dataset.v==='keep';const go=async()=>{closeModal();await ccSave(cc.cid,cc.m,ccGenerate(cc.cid,cc.m,keep));toast(keep?'Dates re-spread':'Calendar generated')};
     if(keep)confirmBox({title:'Re-spread the dates?',body:'Pieces are spread again across the month from the package. Captions, links and statuses are kept.',yes:'Re-spread',onYes:go});else go()},
-  ccSlot:el=>ccSlotModal(el.dataset.id),ccAdd:el=>ccSlotModal(null,el.dataset.d),
+  ccSlot:el=>ccSlotModal(el.dataset.id),ccBulk:()=>ccBulkModal(),ccAdd:el=>ccSlotModal(null,el.dataset.d),
   ccDel:el=>{const cc=ccState();const id=el.dataset.id;confirmBox({title:'Remove this piece from the calendar?',body:'The task itself is not deleted.',yes:'Remove',onYes:async()=>{const cal=ccOf(cc.cid,cc.m);await ccSave(cc.cid,cc.m,{...cal,slots:cal.slots.filter(s=>s.id!==id)});closeModal();toast('Removed')}})},
   ccSelMode:()=>{U.ccSelMode=!U.ccSelMode;U.ccSel=new Set();render()},
   ccPick:el=>{const s=U.ccSel||(U.ccSel=new Set());const id=el.dataset.id;s.has(id)?s.delete(id):s.add(id);render()},
