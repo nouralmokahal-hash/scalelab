@@ -4603,8 +4603,8 @@ window.repMeta=async(tid,btn)=>{const t=S.tasks[tid];if(!t)return;const c=S.clie
     for(const a of M.accts){const j=await metaCall(`/month?act=${encodeURIComponent(a)}&since=${since}&until=${until}`);if(j.tot)Object.keys(T).forEach(k=>T[k]+=j.tot[k]||0);
       (j.plat||[]).forEach(x=>{const k=x.p==='instagram'?'ig':'fb';P[k].sp+=x.sp;P[k].rev+=x.rev});
       const z=await metaCall(`/ads?act=${encodeURIComponent(a)}&since=${since}&until=${until}`);rows.push(...(z.rows||[]));Object.assign(ads,z.ads||{})}
-    const f=!!String(M.filter||'').trim();if(f){const D=metaDays(c.id);T.sp=0;T.im=0;T.lc=0;Object.entries(D).forEach(([d,x])=>{if(d<since||d>until)return;T.sp+=x.sp||0;T.im+=x.im||0;T.lc+=Object.values(x.lk||{}).reduce((q,v)=>q+v,0)})}
-    const r2=n=>Math.round(n*100)/100;const fill={spend:r2(T.sp)};
+    const f=!!String(M.filter||'').trim();if(f){const D=metaDays(c.id);T.sp=0;T.im=0;T.lc=0;T.rev=0;T.o=0;Object.entries(D).forEach(([d,x])=>{if(d<since||d>until)return;T.sp+=x.sp||0;T.im+=x.im||0;T.rev+=x.rev||0;T.o+=x.o||0;T.lc+=Object.values(x.lk||{}).reduce((q,v)=>q+v,0)})}
+    const r2=n=>Math.round(n*100)/100;const fill={spend:r2(T.sp)};if(T.rev){fill.gross=r2(T.rev)}if(T.o){fill.orders=Math.round(T.o);if(T.rev)fill.aov=r2(T.rev/T.o)}
     if(T.lc){fill.clicks=Math.round(T.lc);fill.cpc=r2(T.sp/T.lc)}if(T.im&&T.lc)fill.ctr=r2(T.lc/T.im*100);
     if(!f){if(T.rc){fill.reach=Math.round(T.rc);fill.freq=r2(T.im/T.rc)}if(T.vv)fill.views=Math.round(T.vv);
       fill.ch={...(t.rep?.ch||{}),fb:{...(t.rep?.ch?.fb||{}),spend:r2(P.fb.sp),sales:r2(P.fb.rev)},ig:{...(t.rep?.ch?.ig||{}),spend:r2(P.ig.sp),sales:r2(P.ig.rev)}}}
@@ -4614,7 +4614,7 @@ window.repMeta=async(tid,btn)=>{const t=S.tasks[tid];if(!t)return;const c=S.clie
     let addedC=0;if(!(t.rep?.concepts||[]).length&&!t.rep?.noCon&&pick.length){fill.concepts=pick.map(g=>{const a=ads[g.id]||{};return {name:a.n||'Ad',format:a.vid?'Video':'Image',spend:String(Math.round(g.sp)),purchases:String(Math.round(g.o)),cpa:g.o?String(r2(g.sp/g.o)):'',ctr:g.im?String(r2(g.lc/g.im*100)):'',hook:a.vid&&g.im?String(r2(g.v3/g.im*100)):'',roas:g.sp&&g.rev?String(r2(g.rev/g.sp)):'',top:!!top.length,note:a.prev?'Preview: '+a.prev:''}});addedC=fill.concepts.length}
     const rep={...(t.rep||{}),...Object.fromEntries(Object.entries(fill).map(([k,v])=>[k,typeof v==='number'?String(v):v]))};
     await upd('tasks',t.id,{rep});try{repSyncKpi(S.tasks[t.id]||t)}catch(e){}render();
-    alertBox(`<b>Filled from Meta (${fmtD(since)} – ${fmtD(until)})</b><br>Ad spend, link clicks, CPC, CTR${f?'':', reach, frequency, views, and Facebook / Instagram spend & sales'}${addedC?`, and the top ${addedC} creatives as concepts`:''}.<br><br><b>Still fill yourself:</b> gross sales, returns %, shipping, total orders, items sold and AOV (these come from the store, not Meta)${f?'. Reach and channels are skipped because this client shares the ad account with other brands':''}.`)}
+    alertBox(`<b>Filled from Meta (${fmtD(since)} – ${fmtD(until)})</b><br>Sales, orders, average order value, ad spend, link clicks, CPC, CTR${f?'':', reach, frequency, views, and Facebook / Instagram spend & sales'}${addedC?`, and the top ${addedC} creatives as concepts`:''}.<br><br><b>Still add yourself:</b> returns % (and shipping / items sold if you want them in the report)${f?'. Reach and channels are skipped because this client shares the ad account with other brands':''}.`)}
   catch(e){toast('Meta error: '+e.message)}finally{if(btn){btn.disabled=false;btn.textContent='⚡ Fill from Ads Manager'}}};
 
 function repSet(t,path,val){const parts=path.split('.');const obj={};let o=obj;parts.forEach((p,i)=>{if(i===parts.length-1)o[p]=val;else o=o[p]={}});return obj}
