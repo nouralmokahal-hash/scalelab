@@ -5168,8 +5168,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');
   if(!el)return;const fn=A[el.dataset.a];if(fn){if(el.tagName==='A'&&el.dataset.a!=='nav'&&!/^https?:/i.test(el.getAttribute('href')||''))e.preventDefault();fn(el,e)}});
 /* ---------- CLIENT PORTAL ---------- */
 let PORTAL=null;const PORTAL_SYNC={};
-const PT_TYPES=['reel','post','story','identity','website','strategy','autoreply','smmreport','mbreport','mbsetup','adcreative'];
-const ptStage=t=>{const st=stageOf(t);const n=st.n||'';if(st.final)return {n:'Done ✓',k:'done'};if(/^Client (Approval|Presentation)/i.test(n))return {n:'Waiting for you',k:'you'};if(/Internal Approval|Owner Review/i.test(n))return {n:'Quality check',k:'qc'};return {n:n.replace(/\s*\(.*\)$/,''),k:'wip'}};
+const PT_TYPES=['reel','post','story','identity','website','strategy','autoreply','smmreport','mbreport','mbsetup','adcreative','ugc','mblaunch','mbonboard'];
+const ptStage=t=>{const st=stageOf(t);const n=st.n||'';if(st.final)return {n:'Done ✓',k:'done'};if(/^Client (Approval|Presentation)/i.test(n))return {n:'Waiting for you',k:'you'};if(/Internal Approval|Owner Review/i.test(n))return {n:'Quality check',k:'qc'};return {n:n.replace(/\s*\(.*\)$/,'').replace(/\s*&\s*rates\b/i,''),k:'wip'}};
 const ptLink=t=>{const st=stageOf(t);return safeUrl(t.finalLink)||(/Script|Content Plan/i.test(st.n||'')?safeUrl(t.planLink):null)||safeUrl(t.link)||safeUrl(t.planLink)||null};
 function buildPortal(cid){const c=S.clients[cid];if(!c)return null;const m=curMonth();const T=today();
   const d=delivery(cid,m);
