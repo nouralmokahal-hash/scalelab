@@ -444,7 +444,7 @@ const ROLES={own:'Owner',md:'Marketing Director',am:'Account Manager',ac:'Accoun
 const TLINKS={_:{plan:'Content plan link',final:'Final results link',work:'Working link (Canva / Drive / design)'},
   post:{plan:'Creative strategy link',final:'Final results link (published post)',work:'Working file (Canva / Drive)'},story:{plan:'Creative strategy link',final:'Final results link (published story)',work:'Working file (Canva / Drive)'},reel:{plan:'Content plan link (scripts & ideas)',final:'Final results link (published reel)',work:'Working file (Drive / edit)'},
   shoot:{work:'Raw footage folder (Drive)'},mbreport:{},mbweekly:{},mbonboard:{},
-  ugc:{plan:'Brief / content plan link',final:'Final videos link',work:'Raw videos folder'},smmreport:{final:'Report link (PDF sent to client)'},
+  ugc:{plan:'Brief / content plan link',final:'Final videos link',work:'Raw videos folder'},smmreport:{final:'Report link (PDF sent to client) · optional'},
   identity:{plan:'Brief / moodboard link',final:'Final logo files link',work:'Design file (Figma / Illustrator / Canva)'},website:{final:'Live website link',work:'Store admin / preview link'},
   strategy:{work:'Strategy document link'},autoreply:{work:'Setup link (ManyChat / Meta inbox)'},mbsetup:{work:'Ads Manager link'},mblaunch:{work:'Ads Manager link'},adcreative:{plan:'Brief link',final:'Final creative link',work:'Design file (Canva / Figma)'}};
 const FIELDS={adsKick:'a booked kickoff meeting (Ads Lab → Meetings)',adsOnb:'the onboarding checklist complete in Ads Lab',adsModel:'the financial model filled in Ads Lab',adsPlan:'the launch plan in Ads Lab: budget split adding up to 100%, at least one testing angle, and the first launch date',planLink:'Content plan link',finalLink:'Final results link',shootBooked:'a booked shoot (in the Shoot section)',shootDone:'the shoot to be marked done',publishDate:'the publish date',ugcCreators:'at least one creator with a rate (UGC section)',ugcShipped:'every creator to have received the product',ugcVideos:'a video link from every creator'};
@@ -482,7 +482,7 @@ const WF={
   autoreply:{n:'Auto-replies Setup',mask:'monkey',unit:'Auto-reply setups',stages:[
     S_('su','Setup',['am']),S_('te','Testing',['am']),S_('ca','Client Approval',['am'],{back:'su'}),S_('done','Live',[],{final:1})]},
   smmreport:{n:'SMM Monthly Report',mask:'monkey',unit:'SMM reports',metrics:['Followers','Reach','Organic views','Engagement','Messages','Sales'],stages:[
-    S_('dc','Data Collection',['am']),S_('dr','Drafting',['am']),S_('ia','Internal Approval',['md'],{back:'dr'}),S_('sent','Sent To Client',['am']),S_('done','Completed',[],{final:1,enter:['finalLink']})]},
+    S_('dc','Data Collection',['am']),S_('dr','Drafting',['am']),S_('ia','Internal Approval',['md'],{back:'dr'}),S_('sent','Sent To Client',['am']),S_('done','Completed',[],{final:1})]},
   strategy:{n:'Marketing Strategy',mask:'all',unit:'Strategies',stages:[
     S_('rd','Research & Discovery',['md']),S_('ia','Internal Approval',['md'],{back:'rd',d:'Approve to send it to the owner, or request changes.'}),S_('or','Owner Review',['own'],{back:'rd',d:'The owner reviews the strategy before the client sees it. Approve or request changes.'}),
     S_('cp','Client Presentation',['am','md'],{d:'Present the strategy to the client.'}),S_('cr','Client Approval',['am'],{back:'rd',d:'Client approved? Approve. Changes? Request changes and it goes back to Research.'}),S_('tp','Team Presentation',['md'],{d:'Brief the team about the client and start.'}),
