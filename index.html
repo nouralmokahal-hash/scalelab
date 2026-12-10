@@ -1394,16 +1394,17 @@ const mOpts=(v,blank)=>{const c=curMonth();const L=[];for(let i=-12;i<=12;i++)L.
 function vTasks(){
   const f=U.f;const vc=visClients();
   let ts=visTasks().filter(t=>t.type!=='shoot');
-  if(f.type)ts=ts.filter(t=>t.type===f.type);
+  const fG=(f.type||'').startsWith('g:')?f.type.slice(2):'';const fT=fG?'':f.type;
+  if(fG){const gk=(TYPE_GROUPS.find(g=>g[0]===fG)||[0,[]])[1];ts=ts.filter(t=>gk.includes(t.type))}else if(f.type)ts=ts.filter(t=>t.type===f.type);
   if(f.client)ts=ts.filter(t=>(t.clientId||'_int')===f.client);
   if(f.person)ts=ts.filter(t=>assignees(t).includes(f.person)||Object.values(t.people||{}).includes(f.person)&&f.status!=='active');
-  if(f.status==='active')ts=ts.filter(t=>(isActive(t)&&!stageOf(t).final)||(f.mode==='board'&&f.type&&t.status==='done'&&!isArchived(t)));
+  if(f.status==='active')ts=ts.filter(t=>(isActive(t)&&!stageOf(t).final)||(f.mode==='board'&&fT&&t.status==='done'&&!isArchived(t)));
   else if(f.status==='archive')ts=ts.filter(isArchived);
   else if(f.status==='done')ts=ts.filter(t=>t.status==='done'&&!isArchived(t));
   else if(f.status==='')ts=ts.filter(t=>!isArchived(t));
   else if(f.status==='stuck')ts=ts.filter(isStuck);else if(f.status==='overdue')ts=ts.filter(isOver);
   else if(f.status)ts=ts.filter(t=>t.status===f.status);
-  if(f.stage&&f.type)ts=ts.filter(t=>t.stage===f.stage);
+  if(f.stage&&fT)ts=ts.filter(t=>t.stage===f.stage);
   const T=today();
   if(f.due==='today')ts=ts.filter(t=>t.dueDate&&t.dueDate<=T);else if(f.due==='week')ts=ts.filter(t=>t.dueDate&&t.dueDate<=weekEnd());
   else if(f.due==='month')ts=ts.filter(t=>t.dueDate&&t.dueDate.slice(0,7)===curMonth());else if(f.due==='next')ts=ts.filter(t=>t.dueDate&&t.dueDate.slice(0,7)===addMonth(curMonth(),1));
@@ -1411,19 +1412,19 @@ function vTasks(){
   if(f.q){const q=f.q.toLowerCase();ts=ts.filter(t=>(t.title||'').toLowerCase().includes(q)||cname(t.clientId).toLowerCase().includes(q))}
   ts.sort((a,b)=>(a.dueDate||'9').localeCompare(b.dueDate||'9'));
   const typeOpts=TYPE_GROUPS.map(([m,ks])=>`<optgroup label="${esc(MASK[m].n)}">${ks.map(k=>`<option value="${k}" ${f.type===k?'selected':''}>${esc(WF[k].n)}</option>`).join('')}</optgroup>`).join('');
-  const board=f.mode==='board'&&f.type;
+  const board=f.mode==='board'&&fT;
   return `<div class="filters">
    <input type="search" placeholder="Search…" value="${esc(f.q)}" data-ch="f" data-k="q">
-   <select data-ch="f" data-k="type"><option value="">All task types</option>${typeOpts}</select>
+   <select data-ch="f" data-k="type"><option value="">All task types</option><optgroup label="By team">${[['monkey','🐒 All Monkey tasks'],['fox','🦊 All Fox tasks'],['panda','🐼 All Panda tasks']].map(([m,l])=>`<option value="g:${m}" ${f.type==='g:'+m?'selected':''}>${l}</option>`).join('')}</optgroup>${typeOpts}</select>
    <select data-ch="f" data-k="client"><option value="">All clients</option><option value="_int" ${f.client==='_int'?'selected':''}>Scale Lab (internal)</option>${vc.map(c=>`<option value="${c.id}" ${f.client===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
    <select data-ch="f" data-k="person"><option value="">Everyone</option>${members().map(m=>`<option value="${m.id}" ${f.person===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select>
    <select data-ch="f" data-k="status">${[['active','Active'],['stuck','Stuck'],['overdue','Overdue'],['hold','On hold'],['done','Done this month'],['cancelled','Cancelled'],['','Any status'],['archive','🗄 Archive (finished before this month)']].map(([k,l])=>`<option value="${k}" ${f.status===k?'selected':''}>${l}</option>`).join('')}</select>
-   ${f.type?`<select data-ch="f" data-k="stage"><option value="">Any stage</option>${stages(f.type).map(s=>`<option value="${s.k}" ${f.stage===s.k?'selected':''}>${esc(s.n)}</option>`).join('')}</select>`:''}
+   ${fT?`<select data-ch="f" data-k="stage"><option value="">Any stage</option>${stages(fT).map(s=>`<option value="${s.k}" ${f.stage===s.k?'selected':''}>${esc(s.n)}</option>`).join('')}</select>`:''}
    <select data-ch="f" data-k="due">${[['','Any deadline'],['today','Due today or late'],['week','Due this week'],['month','Due this month'],['next','Due next month'],['none','No deadline']].map(([k,l])=>`<option value="${k}" ${f.due===k?'selected':''}>${l}</option>`).join('')}</select>
    <span class="sp"></span>
    <div class="seg"><button class="${f.mode!=='board'&&f.mode!=='people'?'on':''}" data-a="fmode" data-v="table">List</button><button class="${board?'on':''}" data-a="fmode" data-v="board">Board</button><button class="${f.mode==='people'?'on':''}" data-a="fmode" data-v="people">By person</button></div></div>
-   ${f.mode==='board'&&!f.type?`<div class="banner info">Pick a task type to see its board.</div>`:''}
-   ${legend()}${f.mode==='people'?peopleBoard(ts):board?boardHtml(ts,f.type):tableHtml(ts)}`;
+   ${f.mode==='board'&&!fT?`<div class="banner info">Pick a task type to see its board.</div>`:''}
+   ${legend()}${f.mode==='people'?peopleBoard(ts):board?boardHtml(ts,fT):tableHtml(ts)}`;
 }
 function tableHtml(ts){if(!ts.length)return `<div class="card">${empty('No tasks match these filters.','panda')}</div>`;
   return `<div class="card tw" style="padding:6px 10px">${canBulk()&&U.sel.size?bulkBar():''}<table><thead><tr>${canBulk()?`<th style="width:28px"><input type="checkbox" data-a="selAll" ${ts.length&&ts.every(t=>U.sel.has(t.id))?'checked':''}></th>`:''}<th>Task</th><th class="hide-m">Type</th><th>Stage</th><th>Who has it</th><th>Due</th><th class="hide-m">Alerts</th></tr></thead><tbody>
@@ -5536,7 +5537,7 @@ const A={
   openClient:el=>{U.cTab='overview';location.hash='client-'+el.dataset.id},
   openMeeting:el=>meetingModal(el.dataset.id),
   wrange:el=>{U.work.range=el.dataset.v;render()},
-  fmode:el=>{U.f.mode=el.dataset.v;if(U.f.mode==='board'&&!U.f.type)U.f.type='post';render()},
+  fmode:el=>{U.f.mode=el.dataset.v;if(U.f.mode==='board'&&(!U.f.type||U.f.type.startsWith('g:')))U.f.type=({'g:panda':'identity','g:fox':'mblaunch'})[U.f.type]||'post';render()},
   filterPerson:el=>{U.f={...U.f,person:el.dataset.id,status:'active',type:'',stage:'',due:'',client:'',q:''};if(location.hash==='#tasks')render();else location.hash='tasks'},
   viewWork:el=>{U.work.person=el.dataset.id;location.hash='work'},
   calView:el=>{U.cal.view=el.dataset.v;render()},
