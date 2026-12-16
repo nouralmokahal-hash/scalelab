@@ -884,10 +884,7 @@ function vAdsLab(){if(!navOk('adslab'))return '';if(U.view==='checklist'){U.alT=
   if(tab==='bal')return tabs+balListHTML(cs);
   if(tab==='shk')return tabs+shkHTML(cs);
   if(tab==='ws')return tabs+wsTabHTML(cs);
-  if(tab==='cre'){const T_=cs.flatMap(c=>treqOf(c.id).filter(treqShow).map(x=>({c,x}))).sort((a,b)=>(b.x.status==='open')-(a.x.status==='open')||b.x.at-a.x.at);const C_=cs.flatMap(c=>(adsOf(c.id).creq||[]).filter(x=>x.status!=='received').map(x=>({c,x})));
-    return tabs+`<div class="banner info" style="margin-bottom:14px">The media buyer requests creatives from a client's Ads Lab page. Requests for <b>our team</b> wait here until the Account Manager turns them into a task. Requests for the <b>client</b> wait until the Account Manager marks them received.</div>
-    <div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 6px">From our team</h3>${T_.length?T_.map(({c,x})=>treqRow(c,x,true)).join(''):'<div class="small muted">No requests right now.</div>'}</div>
-    <div class="card"><h3 style="margin:0 0 6px">From the client</h3>${C_.length?C_.map(({c,x})=>`<div class="row small" style="flex-wrap:nowrap;padding:8px 0;border-bottom:1px solid var(--soft);gap:8px"><span style="width:22px">📥</span><span class="sp"><b>${esc(c.name)}</b> · <b>${esc(x.qty)} × ${esc(x.kind)}</b>${x.due?' by '+fmtD(x.due):''}<div class="tiny muted">${esc(x.notes||'')}${x.notes?' · ':''}from ${esc(mname(x.by))}</div></span>${x.status==='asked'?'<span class="chip yel">Asked</span>':(has(ME,'am')||isOwnerMe()||ME.admin)?`<button class="btn sm" data-a="creAsked" data-c="${c.id}" data-id="${x.id}">Asked ✓</button>`:''}${(has(ME,'am')||isOwnerMe()||ME.admin)?`<button class="btn sm pri" data-a="creRecv" data-c="${c.id}" data-id="${x.id}">Received</button>`:''}${canCreDel()?`<button class="btn sm dan" data-a="creDel" data-c="${c.id}" data-id="${x.id}">✕</button>`:''}</div>`).join(''):'<div class="small muted">Nothing waiting from clients.</div>'}</div>`}
+  if(tab==='cre')return tabs+`<div class="banner info" style="margin-bottom:14px">The media buyer requests creatives from a client's Ads Lab tab. Requests for <b>our team</b> wait here until the Account Manager turns them into a task. Requests for the <b>client</b> wait until the Account Manager marks them received.</div>`+creReqsHTML(cs,false);
   if(recAuto())setTimeout(recAutoRun,0);
   const recTop=(isMgr(ME)||isOwnerMe())?(recAuto()?'':recBox('all'))+(isOwnerMe()?`<div class="row tiny muted" style="margin:-6px 0 14px;gap:8px"><span class="sp">🔁 Routine tasks: ${recAuto()?'<b>created automatically</b>':'<b>need the Account Manager’s OK</b> before they are created'}</span><button class="btn sm" data-a="recAutoT">${recAuto()?'Ask for approval again':'Switch to automatic'}</button></div>`:''):'';
   return tabs+recTop+`<div class="banner info" style="margin-bottom:14px">Every Fox client follows the same 5 stages: <b>Onboard → Plan → Test → Scale → Stable</b>. Open a client to see what's needed in their current stage. The Media Buyer never contacts the client directly: meetings, data and approvals go through the Account Manager.</div>
@@ -2231,11 +2228,31 @@ function adCreCard(c,m){if(!(c.services||[]).includes('fox'))return '';const ts=
    <div class="grid g4" style="gap:10px">${tile(tot,'Ready for ads this month','#2a78d6')}${tile(by('static'),'🖼 Static designs')}${tile(by('video'),'🎬 Videos / reels')}${tile(by('ugc')+fromC,'🤳 UGC'+(fromC?' · '+fromC+' from client':''))}</div>
    <div class="row tiny" style="gap:14px;margin-top:10px;flex-wrap:wrap"><span>🏆 ${res('winner')} winners</span><span>🚀 ${res('scale')} scaling</span><span>🧪 ${res('live')} testing</span><span>🧟 ${res('zombie')} zombie</span><span>✕ ${res('killed')} killed</span><span class="sp"></span><span class="muted">${prod} in production · ${wait} waiting for the Account Manager · ${allT} ready all time</span></div></div>`}
 /* client page: tabs + overview */
+const PANDA_T=()=>((TYPE_GROUPS.find(g=>g[0]==='panda')||[0,[]])[1]);
+function cliReqOpen(c){let n=0;try{if(navOk('creqs'))n+=rqNew(rqAll().filter(r=>r.c.id===c.id)).length}catch(e){}try{n+=treqOf(c.id).filter(x=>x.status==='open').length+(adsOf(c.id).creq||[]).filter(x=>x.status!=='received').length+adsReqs(c.id).filter(r=>r.status==='open').length}catch(e){}return n}
+function creReqsHTML(cs,one){const T_=cs.flatMap(c=>treqOf(c.id).filter(treqShow).map(x=>({c,x}))).sort((a,b)=>(b.x.status==='open')-(a.x.status==='open')||b.x.at-a.x.at);const C_=cs.flatMap(c=>(adsOf(c.id).creq||[]).filter(x=>x.status!=='received').map(x=>({c,x})));
+  return `<div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 6px">🎨 Creatives: from our team</h3>${T_.length?T_.map(({c,x})=>treqRow(c,x,true)).join(''):'<div class="small muted">No requests right now.</div>'}</div>
+    <div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 6px">🎨 Creatives: from the client</h3>${C_.length?C_.map(({c,x})=>`<div class="row small" style="flex-wrap:nowrap;padding:8px 0;border-bottom:1px solid var(--soft);gap:8px"><span style="width:22px">📥</span><span class="sp">${one?'':`<b>${esc(c.name)}</b> · `}<b>${esc(x.qty)} × ${esc(x.kind)}</b>${x.due?' by '+fmtD(x.due):''}<div class="tiny muted">${esc(x.notes||'')}${x.notes?' · ':''}from ${esc(mname(x.by))}</div></span>${x.status==='asked'?'<span class="chip yel">Asked</span>':(has(ME,'am')||isOwnerMe()||ME.admin)?`<button class="btn sm" data-a="creAsked" data-c="${c.id}" data-id="${x.id}">Asked ✓</button>`:''}${(has(ME,'am')||isOwnerMe()||ME.admin)?`<button class="btn sm pri" data-a="creRecv" data-c="${c.id}" data-id="${x.id}">Received</button>`:''}${canCreDel()?`<button class="btn sm dan" data-a="creDel" data-c="${c.id}" data-id="${x.id}">✕</button>`:''}</div>`).join(''):'<div class="small muted">Nothing waiting from the client.</div>'}</div>`}
+function cliSumCards(c,m){const T=today();const go=(t)=>`<button class="btn sm" data-a="cTab" data-v="${t}">Open ↗</button>`;const L=cliTabList(c).map(x=>x[0]);const cards=[];
+  const card=(ic,t,body,tab)=>`<div class="card" style="margin:0;display:flex;flex-direction:column;gap:6px"><div class="row" style="flex-wrap:nowrap"><b class="sp">${ic} ${t}</b>${tab&&L.includes(tab)?go(tab):''}</div><div class="small" style="line-height:1.7">${body}</div></div>`;
+  {const d=delivery(c.id,m);const tg=d.rows.reduce((n,r)=>n+r.target,0),dn=d.rows.reduce((n,r)=>n+Math.min(r.done,r.target||r.done),0);const all=Object.values(S.tasks).filter(t=>t.clientId===c.id&&isActive(t)&&!stageOf(t).final);const ov=all.filter(isOver).length;
+   const sh=Object.values(S.tasks).filter(t=>t.clientId===c.id&&t.type==='shoot'&&isActive(t)&&t.shootDate&&t.shootDate>=T).sort((a,b)=>a.shootDate.localeCompare(b.shootDate))[0];
+   cards.push(card('🐒','Content',`${tg?`<b>${dn} / ${tg}</b> delivered in ${fmtM(m)}`:'<span class="muted">No package set</span>'}<br>${ov?`<span style="color:var(--red)">${ov} overdue</span>`:'<span style="color:var(--green)">Nothing overdue</span>'}<br>Next shoot: ${sh?fmtD(sh.shootDate):'<span class="muted">none booked</span>'}`,'content'))}
+  if(L.includes('ads')){let body='<span class="muted">Not connected to Meta yet</span>';try{if(metaOn()&&c.meta&&(c.meta.accts||[]).length){const r=apRow(c,{});const g=r.g;const S0=r.R.S0;const res=g('res');const dot={red:'🔴 Off target',amb:'🟠 Watch',grn:'🟢 On track','':'⚪ No targets'}[r.worst];
+     body=`${dot}<br>Spend <b>${EGP(Math.round(S0.sp))}</b> EGP this month<br>${res.v!=null?`${esc(APX[r.R.b].rl)}: <b>${fmtN(Math.round(res.v))}</b>`:''}${r.R.b==='ecom'&&S0.sp?` · ROAS <b>${(S0.rev/S0.sp).toFixed(2)}x</b>`:''}`}}catch(e){}
+   cards.push(card('🦊','Ads',body,'ads'))}
+  {const n=cliReqOpen(c);cards.push(card('💬','Requests',n?`<b>${n}</b> open`:'<span style="color:var(--green)">Nothing open</span>','req'))}
+  {const mt=Object.values(S.meetings).filter(x=>x.clientId===c.id&&x.date&&x.date>=T&&x.status!=='cancelled').sort((a,b)=>(a.date+(a.start||'')).localeCompare(b.date+(b.start||'')))[0];
+   cards.push(card('📅','Next meeting',mt?`<b>${esc(mt.title||'Meeting')}</b><br>${fmtD(mt.date)}${mt.start?' · '+h12(mt.start):''}`:'<span class="muted">None booked</span>',''))}
+  if(L.includes('bill')){const o=owed(c.id);cards.push(card('🔒','Billing',o?`<b>${EGP(Math.round(o))}</b> EGP unpaid`:'<span style="color:var(--green)">All paid</span>','bill'))}
+  return `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:14px">${cards.join('')}</div>`}
 function cliTabList(c){const adsOk=isMgr(ME)||isOwnerMe()||ME.admin||has(ME,'mb')||has(ME,'am');const fox=(c.services||[]).includes('fox');
   const all=Object.values(S.tasks).filter(t=>t.clientId===c.id&&isActive(t)&&!stageOf(t).final);const ov=all.filter(isOver).length;
-  const L=[['overview','Overview'],['content','Content'+(ov?` <span class="chip red" style="padding:1px 7px">${ov}</span>`:'')]];
-  if(adsOk&&(fox||c.meta||shopOn(c)))L.push(['ads','🦊 Ads']);
-  if(navOk('creqs')){const n=rqNew(rqAll().filter(r=>r.c.id===c.id)).length;L.push(['req','💬 Requests'+(n?` <span class="chip red" style="padding:1px 7px">${n}</span>`:'')])}
+  const L=[['overview','Overview'],['content','🐒 Content Lab'+(ov?` <span class="chip red" style="padding:1px 7px">${ov}</span>`:'')]];
+  if(adsOk&&(fox||c.meta||shopOn(c)))L.push(['ads','🦊 Ads Lab']);
+  if((c.services||[]).includes('panda'))L.push(['brand','🐼 Brand & Web']);
+  if(adsOk&&fox)L.push(['comp','🔍 Competitors']);
+  if(navOk('creqs')||adsOk){const n=cliReqOpen(c);L.push(['req','💬 Requests'+(n?` <span class="chip red" style="padding:1px 7px">${n}</span>`:'')])}
   if(portalCard(c))L.push(['portal','Portal']);if(billCard(c))L.push(['bill','🔒 Billing']);return L}
 function cliTabs(c,T){return `<div class="row" style="gap:6px;margin:-4px 0 16px;flex-wrap:wrap;border-bottom:1px solid var(--soft);padding-bottom:10px">${cliTabList(c).map(([k,l])=>`<button class="btn sm ${k===T?'pri':'ghost'}" data-a="cTab" data-v="${k}">${l}</button>`).join('')}</div>`}
 function cliOverview(c,m){const T0=today(),Y=addDays(T0,-1),d=delivery(c.id,m);const adsOk=isMgr(ME)||isOwnerMe()||ME.admin||has(ME,'mb')||has(ME,'am');
@@ -2361,7 +2378,7 @@ function vClient(){const c=S.clients[U.clientId];if(!c||!visClientIds().has(c.id
   return `<div class="row" style="margin-bottom:16px"><button class="btn sm" data-a="nav" data-href="#clients">← Clients</button><span class="sp"></span>
     <button class="btn sm" data-a="ccGo" data-c="${c.id}" data-m="${m}">🗓 Content calendar</button>${mgr?`<button class="btn sm" data-a="editClient" data-id="${c.id}">Edit client</button><button class="btn sm pri" data-a="newTask" data-client="${c.id}">+ Task</button><button class="btn sm" data-a="newMeeting" data-client="${c.id}">+ Meeting</button>${(c.services||[]).includes('fox')&&!Object.values(S.tasks).some(x=>x.type==='mbreport'&&x.clientId===c.id&&x.month===m&&x.status!=='cancelled')?`<button class="btn sm bl" data-a="newAdsReport" data-id="${c.id}" data-m="${m}">+ Ads report · ${fmtM(m)}</button>`:''}`:''}</div>
 ${cliTabs(c,T)}
-   ${T==='overview'?`<div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start" id="cgrid"><div class="grid">${cliOverview(c,m)}${kpiCard(c,m)}</div><div class="grid">
+   ${T==='overview'?cliSumCards(c,m):''}${T==='overview'?`<div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start" id="cgrid"><div class="grid">${cliOverview(c,m)}${kpiCard(c,m)}</div><div class="grid">
     <div class="card"><div class="row" style="margin-bottom:10px">${(c.services||[]).map(s=>maskEl(s,1)).join('')}</div>
      <div class="small" style="line-height:1.9"><div><span class="muted">Account manager:</span> ${esc(mname(c.am))}</div>
      ${Object.entries(team).filter(([,v])=>v).map(([r,v])=>`<div><span class="muted">${esc(ROLES[r])}:</span> ${esc(mname(v))}</div>`).join('')}
@@ -2378,14 +2395,16 @@ ${cliTabs(c,T)}
     </div>
     ${adCreCard(c,m)}
     ${shootCard(c.id,m)}
-    <div class="card"><h2>Tasks · ${fmtM(m)} & still open</h2><div class="tlist">${ts.map(t=>taskRow(t)).join('')||empty('No tasks yet.')}</div></div>
+    <div class="card"><h2>Tasks · ${fmtM(m)} & still open</h2><div class="tlist">${ts.filter(t=>!((c.services||[]).includes('panda')&&PANDA_T().includes(t.type))).map(t=>taskRow(t)).join('')||empty('No tasks yet.')}</div></div>
 
    </div>`:''}
    ${T==='ads'?`${adsOk&&fox_(c)?adsClientView(c,true):''}<h3 style="margin:18px 0 10px">⚙️ Connections &amp; tools</h3><div class="grid">${adsOk?metaCardHTML(c)+shopCardHTML(c)+(c.meta&&(c.meta.accts||[]).length?creSec('t:'+c.id):''):''}
     <div class="card"><h3>Ads daily checklist</h3>${(c.services||[]).includes('fox')?`<div class="small" style="margin-bottom:8px">How this client sells: ${(()=>{const b=adsOf(c.id).biz||(c.campTypes||[])[0];return b&&BIZ[b]?bizChips(c.id):'<span class="muted">not set (Edit client to choose)</span>'})()}</div>`:''}<div class="row"><span class="sp small">${c.adsChecklist?'<span class="chip green">On</span> The Media Buyer fills the daily report, the Account Manager sends it on WhatsApp and ticks it.':'<span class="chip">Off</span> No daily update expected.'}</span>
      ${mgr?`<button class="btn sm" data-a="toggleCk" data-id="${c.id}">${c.adsChecklist?'Turn off':'Turn on'}</button>`:''}</div></div>
     ${gtCard(c)}</div>`:''}
-   ${T==='req'?rqListHTML(rqAll().filter(r=>r.c.id===c.id),false):''}
+   ${T==='req'?`${navOk('creqs')?`<h3 style="margin:0 0 10px">From the client portal</h3>${rqListHTML(rqAll().filter(r=>r.c.id===c.id),false)}`:''}${adsOk&&(c.services||[]).includes('fox')?`<h3 style="margin:18px 0 10px">Media buying</h3>${creReqsHTML([c],true)}<h3 style="margin:18px 0 10px">📅 Meeting requests</h3>${adsMeetList([c])}`:''}`:''}
+   ${T==='comp'?cmpHTML([c]):''}
+   ${T==='brand'?(()=>{const P=PANDA_T();const L2=Object.values(S.tasks).filter(t=>t.clientId===c.id&&P.includes(t.type)&&t.status!=='cancelled').sort((a,b)=>(isActive(b)-isActive(a))||(b.month||'').localeCompare(a.month||''));return `<div class="grid"><div class="card"><div class="row" style="margin-bottom:10px">${maskEl('panda')}<h2 class="sp" style="margin:0">Brand &amp; Web</h2>${mgr?`<button class="btn sm pri" data-a="newTask" data-client="${c.id}">+ Task</button>`:''}</div>${safeUrl(c.folder)?`<div class="small" style="margin-bottom:10px"><a href="${esc(safeUrl(c.folder))}" target="_blank" rel="noopener">Brand folder ↗</a></div>`:''}<div class="tlist">${L2.map(t=>taskRow(t)).join('')||empty('No branding or website tasks yet.','panda')}</div></div></div>`})():''}
    ${T==='portal'?`<div class="grid">${portalCard(c)}</div>`:''}
    ${T==='bill'?`<div class="grid">${billCard(c)}</div>`:''}
    <style>@media(max-width:900px){#cgrid{grid-template-columns:1fr!important}}</style>`}
