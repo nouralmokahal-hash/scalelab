@@ -694,7 +694,8 @@ async function boot(){
     let ce=null;try{ce=user?await Promise.resolve(user.canEdit()):null}catch(e){}
     if(denied||ce===false||(READONLY&&!team)){MODE='portal';READONLY=false;portalBoot();return}}
   const timer=setTimeout(()=>{LOADNOTE='Data is taking longer than usual to load. It may be out of date.';render()},10000);
-  COLS.forEach(c=>{
+  window.LOADTIMER=timer;
+  COLS.forEach(c=>{if(c==='checklist'&&LZ()){ckListen(e=>{clearTimeout(timer);LOADNOTE='Some data could not be loaded ('+(e.code||'error')+').';scheduleRender()});return}
     DB.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]={...d.data(),id:d.id}});S[c]=o;
       if(!snap.metadata.fromCache){LOADED.add(c);if(LOADED.size===COLS.length){clearTimeout(timer);LOADNOTE=''}}
       resolveMe();scheduleRender();portalSoon();if(c==='settings'){setTimeout(leadsMigrate,3500)}},e=>{clearTimeout(timer);LOADNOTE='Some data could not be loaded ('+(e.code||'error')+').';scheduleRender()});
@@ -1285,6 +1286,7 @@ function renderGate(){
 }
 
 function renderView(){
+  if(PH_VIEWS.includes(U.view))try{privHeavy()}catch(e){}
   const v=$('#view');if(!ME&&MODE!=='demo'){v.innerHTML=`<div class="empty">Loading…</div>`;return}
   const fns={adslab:vAdsLab,checklist:vAdsLab,boss:()=>{setTimeout(lateSync,0);return bkBanner()+vBoss()},bank:vBank,work:()=>lateBanner()+vWork(),tasks:vTasks,calendar:vCal,clients:vClients,client:vClient,team:vTeam,reports:vReports,finance:()=>{setTimeout(lateSync,0);return vFinance()},settings:()=>backupCard()+vSettings(),checklist:vChecklist,activity:vActivity,templates:vTemplates,leads:vLeads,creqs:vRequests,about:vAbout,ugc:vUgc,ccal:vCcal};
   let h='';
@@ -2440,7 +2442,7 @@ function canTick(){return !READONLY&&(has(ME,'am')||isAdmin(ME)||has(ME,'md'))}
 function ckOnAt(c,d){const log=(c.ckLog||[]).slice().sort((a,b)=>a.t-b.t);let st=null;for(const e of log){if(ymd(new Date(e.t))<=d)st=e.on}
   if(st===null)return !!c.adsChecklist&&!!c.ckSince&&d>=c.ckSince&&!log.length;return st}
 function rangeDays(from,to){const out=[];let d=from;let g=0;while(d<=to&&g++<400){out.push(d);d=addDays(d,1)}return out}
-function vChecklist(){const T=today();const rg=U.ck||{};const custom=!!(rg.from&&rg.to);
+function vChecklist(){const T=today();const rg=U.ck||{};if(rg.from&&(rg.from<CK_FROM||(rg.to||'')<CK_FROM))ckOld();const custom=!!(rg.from&&rg.to);
   const days=custom?rangeDays(rg.from<=rg.to?rg.from:rg.to,rg.from<=rg.to?rg.to:rg.from):workDays(7);
   const cs=visClients().filter(c=>c.status!=='paused'&&(c.adsChecklist||days.some(d=>ckOnAt(c,d))));const off=visClients().filter(c=>c.status!=='paused'&&!c.adsChecklist&&(c.services||[]).includes('fox'));
   const stat=c=>{let sent=0,miss=[],exp=0;days.forEach(d=>{if(!ckOnAt(c,d))return;if(ckGet(d,c.id)){sent++;exp++}else if(ckLate(d,T)){miss.push(d);exp++}});return {sent,miss,exp}};
@@ -2498,13 +2500,13 @@ function drMsg(c,r){const types=r.types||cTypes(c);const x=drCalc(r,types);const
   const bud=hasB?'':r.bud==='up'?`Increased budget by ${fmtN(r.budAmt,0)} EGP`:r.bud==='down'?`Decreased budget by ${fmtN(r.budAmt,0)} EGP`:'';
   const note=[bud,(r.note||'').trim()].filter(Boolean).join('. ');
   return `Daily Performance — ${ds}\n\nClient Name: ${c.name}\n\n${L.join('\n\n').replace(/\n\n   •/g,'\n   •')}${note?`\n\n📝 ${note}`:''}`}
-function drMTD(cid,m){const t={n:0,types:new Set()};NUMF.forEach(k=>t[k]=0);const sps={};
+function drMTD(cid,m){if(m<CK_FROM.slice(0,7))ckOld();const t={n:0,types:new Set()};NUMF.forEach(k=>t[k]=0);const sps={};
   drAll().forEach(({d:day,cid:c2,r})=>{if(c2!==cid)return;const p=r.perf||day;if(p.slice(0,7)!==m)return;t.n++;
     const x=drCalc(r);(x.types).forEach(k=>t.types.add(k));t.spend+=x.sp;['rev','orders','leads','msgs','reach','impr'].forEach(k=>t[k]+=Number(r[k])||0);
     x.types.forEach(k=>sps[k]=(sps[k]||0)+(x.split?Number(r['sp_'+k])||0:x.sp))});
   t.roas=sps.ecom?t.rev/sps.ecom:null;t.cpp=t.orders?(sps.ecom||0)/t.orders:null;t.cpl=t.leads?(sps.leads||0)/t.leads:null;t.cpmsg=t.msgs?(sps.msgs||0)/t.msgs:null;t.cpm=t.impr?(sps.aware||0)/t.impr*1000:null;t.types=[...t.types];return t}
 let DR=null;
-function dailyModal(cid,d){const c=S.clients[cid];if(!c)return;const ex=drGet(d,cid);
+function dailyModal(cid,d){if(d<CK_FROM)ckOld();const c=S.clients[cid];if(!c)return;const ex=drGet(d,cid);
   const prevB=(()=>{const p=drAll().filter(x=>x.cid===cid&&x.d<d&&x.r&&x.r.newBud!=null&&x.r.newBud!=='').sort((a,b)=>b.d.localeCompare(a.d))[0];return p?p.r.newBud:''})();
   DR={cid,d,r:ex?{...ex}:{perf:addDays(d,-1),bud:'',budAmt:'',note:'',types:cTypes(c),curBud:prevB,newBud:prevB,balance:''}};if(!DR.r.types)DR.r.types=cTypes(c);drRender()}
 /* ---------- 📊 Meta ads (read-only, via the scalelab-meta worker) ---------- */
@@ -3539,7 +3541,27 @@ async function seedAg2(){try{if(S.settings.seed_ag3)return;const bank=S.settings
   for(const [name,link] of names){const ex=find(name);if(ex){if(link&&!ex.link)items=items.map(y=>y===ex?{...y,link}:y);continue}items.push({id:nid('ugc'),name,phone:'',kinds:['agency'],platform:'Instagram',niche:'Modeling agency',link,rate:0,rating:0,notes:'',level:'',gender:'',followers:'',location:'',style:'',audience:'',rateCard:'',by:ME?.id||'',at:Date.now()});n++}
   await put('settings','ugc',{...(S.settings.ugc||{}),items});if(mv.length)await put('settings','bank',{...bank,items:bi.filter(x=>!isAg(x))});
   await put('settings','seed_ag3',{at:Date.now()});toast('Model agencies moved to PR Lab'+(n?' ('+n+' added)':''))}catch(e){console.warn(e)}}
-function privLoad(){if(!DB||!UID)return;try{DB.collection('data/users/'+UID).onSnapshot(snap=>{if(window.SL_FB&&snap.metadata&&snap.metadata.fromCache&&!PRIV_LOADED)return;const o={};snap.docs.forEach(d=>{o[d.id]=d.data()});S.priv=o;const first=!PRIV_LOADED;PRIV_LOADED=true;if(first&&OWNER&&!window.SL_FB){setTimeout(leadsMigrate,3500);seedReminders();setTimeout(()=>{custodyRem();finPurge()},800);setTimeout(seedSup1,2500);setTimeout(finReset1,4000);setTimeout(finReset2,7000);setTimeout(finReset3,10000);setTimeout(finReset4,11500);setTimeout(finReset5,12500);setTimeout(seedPrd1,13000);setTimeout(seedPkg2,17000);setTimeout(()=>{if(OWNER&&MODE!=='demo'&&PRIV_LOADED&&!S.priv.seedflag_pkg4&&S.priv.seedflag_pkg2){fPut('seedflag_pkg4',{at:Date.now()});pkgSync()}},21000)}scheduleRender()},e=>{console.warn(e)})}catch(e){console.warn(e)}}
+/* lighter loading (website only): read only the data a page needs */
+const LZ=()=>!!(window.SL_FB&&window.firebase&&firebase.firestore&&firebase.firestore.FieldPath);
+function rangeListen(path,ranges,cb,err){const parts=ranges.map(()=>null),srv=ranges.map(()=>false);const FP=firebase.firestore.FieldPath.documentId();
+  ranges.forEach(([lo,hi],i)=>{let q=DB.collection(path);if(lo)q=q.where(FP,'>=',lo);if(hi)q=q.where(FP,'<',hi);
+    q.onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data()});parts[i]=o;if(!snap.metadata.fromCache)srv[i]=true;if(parts.some(p=>p===null))return;cb(Object.assign({},...parts),srv.every(Boolean),snap)},err)})}
+/* ads checklist: daily reports from the start of this month (and at least the last 7 days); older ones load when a page needs them */
+const CK_FROM=(()=>{const T=today();const m1=T.slice(0,8)+'01';const w=addDays(T,-7);return m1<w?m1:w})();const CKF='r_'+CK_FROM.replace(/-/g,'');let CK_ALL=false;const PT_PREV={};
+function ckListen(onErr){rangeListen('checklist',[['','r_'],['r`',''],[CKF,'r`']],(o,ok)=>{const n={};Object.entries(S.checklist||{}).forEach(([k,v])=>{if(k.startsWith('r_')&&k<CKF)n[k]=v});Object.entries(o).forEach(([k,v])=>n[k]={...v,id:k});S.checklist=n;
+    if(ok){LOADED.add('checklist');if(LOADED.size===COLS.length&&window.LOADTIMER){clearTimeout(window.LOADTIMER);LOADNOTE=''}}resolveMe();scheduleRender();portalSoon()},onErr)}
+function ckOld(){if(!LZ()||CK_ALL||!DB)return;CK_ALL=true;const FP=firebase.firestore.FieldPath.documentId();
+  DB.collection('checklist').where(FP,'>=','r_').where(FP,'<',CKF).get().then(s=>{s.docs.forEach(d=>{S.checklist[d.id]={...d.data(),id:d.id}});scheduleRender();portalSoon()}).catch(e=>{CK_ALL=false;console.warn(e)})}
+/* owner finance: small records always, invoices/payments/expenses/suppliers only when a finance page is opened */
+const PH=['exp_','inv_','pay_','po_','rex_','spay_','sup_'];let PRIV_FULL=false,PRIV_HREQ=false,PRIV_L=null,PRIV_H=null;
+const PH_VIEWS=['finance','boss','client','leads','ugc','settings','activity','creqs'];
+function privMerge(){S.priv=Object.assign({},PRIV_L||{},PRIV_H||{})}
+function privHeavy(){if(PRIV_HREQ||!LZ()||!OWNER||!DB||!UID)return;PRIV_HREQ=true;
+  rangeListen('data/users/'+UID,PH.map(p=>[p,p.slice(0,-1)+'`']),(o,ok)=>{if(!ok&&!PRIV_FULL)return;PRIV_H=o;privMerge();const first=!PRIV_FULL;PRIV_FULL=true;if(first&&PRIV_LOADED)privFirst();scheduleRender();if(first)portalSoon()},e=>console.warn(e))}
+function privLight(){const cuts=[];let lo='';PH.forEach(p=>{cuts.push([lo,p]);lo=p.slice(0,-1)+'`'});cuts.push([lo,'']);
+  rangeListen('data/users/'+UID,cuts,(o,ok)=>{if(!ok&&!PRIV_LOADED)return;PRIV_L=o;privMerge();const first=!PRIV_LOADED;PRIV_LOADED=true;if(first&&PRIV_FULL)privFirst();scheduleRender()},e=>console.warn(e))}
+function privFirst(){if(OWNER&&!window.SL_FB){setTimeout(leadsMigrate,3500);seedReminders();setTimeout(()=>{custodyRem();finPurge()},800);setTimeout(seedSup1,2500);setTimeout(finReset1,4000);setTimeout(finReset2,7000);setTimeout(finReset3,10000);setTimeout(finReset4,11500);setTimeout(finReset5,12500);setTimeout(seedPrd1,13000);setTimeout(seedPkg2,17000);setTimeout(()=>{if(OWNER&&MODE!=='demo'&&PRIV_LOADED&&!S.priv.seedflag_pkg4&&S.priv.seedflag_pkg2){fPut('seedflag_pkg4',{at:Date.now()});pkgSync()}},21000)}}
+function privLoad(){if(!DB||!UID)return;if(LZ()&&OWNER){privLight();if(PH_VIEWS.includes(U.view))privHeavy();return}try{DB.collection('data/users/'+UID).onSnapshot(snap=>{if(window.SL_FB&&snap.metadata&&snap.metadata.fromCache&&!PRIV_LOADED)return;const o={};snap.docs.forEach(d=>{o[d.id]=d.data()});S.priv=o;const first=!PRIV_LOADED;PRIV_LOADED=true;PRIV_FULL=true;if(first)privFirst();scheduleRender()},e=>{console.warn(e)})}catch(e){console.warn(e)}}
 const pid_=()=>nid('p');
 const canLeads=()=>!!ME&&(isOwnerMe()||has(ME,'sales'));
 const leadsL=()=>{const d=(S.settings||{}).leads;if(d&&d.items)return d.items;return isOwnerMe()?pItems('leads'):[]};
@@ -5074,7 +5096,7 @@ function vOwner(){const T=today(),M=curMonth();
    <div class="card row" style="gap:10px;margin-top:6px"><span class="sp small muted">💰 Money, 👥 team, ◇ leads and ⚠ clients at risk are on your Boss Dashboard.</span><a class="btn sm pri" href="#boss">👑 Open Boss Dashboard</a></div>
    <div><style>@media(max-width:900px){#wgrid,#wgrid2{grid-template-columns:1fr!important}}</style>`}
 
-function vActivity(){if(!isOwnerMe())return `<div class="card">${empty('Only the owner can see this page.','panda')}</div>`;
+function vActivity(){if(isOwnerMe())ckOld();if(!isOwnerMe())return `<div class="card">${empty('Only the owner can see this page.','panda')}</div>`;
   const a=U.act||(U.act={range:'today'});const [from,to]=actRange();let ev=activityEvents(from,to);const all=ev;
   if(a.person)ev=ev.filter(x=>x.by===a.person);if(a.client)ev=ev.filter(x=>x.c===a.client);if(a.kind)ev=ev.filter(x=>x.k===a.kind);
   const ppl=members().map(m=>{const mine=all.filter(x=>x.by===m.id);return {m,n:mine.length,moves:mine.filter(x=>x.k==='move').length,cm:mine.filter(x=>x.k==='comment').length,last:mine[0]?.t,seen:m.lastSeen}}).sort((x,y)=>y.n-x.n);
@@ -6111,6 +6133,7 @@ function buildPortal(cid){const c=S.clients[cid];if(!c)return null;const m=curMo
     .map(t=>{const r=repCalc(t.rep);const ch=(t.rep||{}).ch||{};const ms=Object.values(ch).map(x=>RN(x&&x.sales)).filter(v=>v!=null);const rd=v=>v==null?null:Math.round(v*100)/100;return {m:t.month,spend:rd(r.spend),sales:rd(r.gross),net:rd(r.net),retPct:r.retPct,roas:rd(r.roas),meta:ms.length?rd(ms.reduce((a,b)=>a+b,0)):null,orders:r.orders,cpp:rd(r.cpp),aov:rd(r.aov),items:r.items,reach:r.reach,views:r.views,clicks:r.clicks,ctr:r.ctr,note:String((t.rep||{}).reachNote||'').slice(0,800),link:safeUrl(t.finalLink)}});
   const dFrom=addDays(T,-400);const daily=drAll().filter(x=>x.cid===cid&&x.r).map(x=>{const r=x.r;const z=drCalc(r);const o={d:r.perf||x.d,ty:z.types,sp:Math.round(z.sp*100)/100,rev:z.rev,o:z.o,ld:z.leads,ms:z.msgs,rc:z.reach,im:z.impr};if(z.split){o.sk={};z.types.forEach(k=>o.sk[k]=Number(r['sp_'+k])||0)}return o}).filter(x=>x.d>=dFrom).sort((a,b)=>a.d.localeCompare(b.d));
   const MD=metaDays(cid);const mRows=Object.entries(MD).filter(([d])=>d>=dFrom&&d<T).map(([d,a])=>({d,ty:Object.keys(a.k||{}),sp:a.sp,rev:a.rev,o:a.o,ld:a.ld,ms:a.ms,rc:a.rc,im:a.im,cl:a.cl||0,lk:a.lk||null,sk:a.k||{},src:'m'}));if(mRows.length){const md=new Set(mRows.map(x=>x.d));for(let i=daily.length-1;i>=0;i--)if(md.has(daily[i].d))daily.splice(i,1);daily.push(...mRows);daily.sort((a,b)=>a.d.localeCompare(b.d))}
+  if(LZ()&&!CK_ALL&&PT_PREV[cid]){const hv=new Set(daily.map(x=>x.d));PT_PREV[cid].forEach(x=>{if(x&&x.d&&x.d<CK_FROM&&x.d>=dFrom&&!hv.has(x.d)&&!(mRows.length&&mRows.some(r=>r.d===x.d)))daily.push(x)});daily.sort((a,b)=>a.d.localeCompare(b.d))}
   const dsrc=mRows.length?'meta':'';const dty=[...new Set([...cTypes(c),...mRows.flatMap(x=>x.ty)])];
   return {v:1,dsrc,shoots,meets,cogs:gtBiz(cid)==='ecom'?1:0,client:c.name,m,mLabel:fmtM(m),am:mname(recAm(c))!=='—'?mname(recAm(c)):'',
     deliv:d.rows.filter(r=>r.target||r.done).map(r=>({u:WF[r.k].unit,mask:WF[r.k].mask,done:r.done,target:r.target,wip:r.wip})),
@@ -6121,7 +6144,7 @@ const ptOwner=uid=>Object.values(S.clients).find(x=>ptUids(x).includes(uid));
 function ptCreqOf(c){const L=ptUids(c).map(u=>(S.creq||{})[u]).filter(Boolean);if(!L.length)return null;const mq=L.flatMap(q=>q.mq||[]).filter(Boolean).sort((a,b)=>(a.at||0)-(b.at||0));const ob=L.map(q=>q.onb).filter(Boolean).sort((a,b)=>(!!b.done-!!a.done)||((b.doneAt||b.at||0)-(a.doneAt||a.at||0)))[0];const rq=L.flatMap(q=>q.rq||[]).filter(Boolean).sort((a,b)=>(a.at||0)-(b.at||0));return {mq,rq,onb:ob}}
 const ptHash=o=>{try{return JSON.stringify(o)}catch(e){return ''}};
 async function portalSync(force){if((MODE!=='live'&&!window.PT_TEST)||READONLY||!ME||!(isMgr(ME)||isOwnerMe()||ME.admin))return;if(LOADED.size<COLS.length)return;
-  for(const c of Object.values(S.clients)){if(!c.portalUid)continue;const o=buildPortal(c.id);if(!o)continue;const h=ptHash(o);if(!force&&PORTAL_SYNC[c.id]===h)continue;
+  for(const c of Object.values(S.clients)){if(!c.portalUid)continue;if(LZ()&&!CK_ALL&&PT_PREV[c.id]===undefined){try{const pc=await DB.doc('portal/'+ptUids(c)[0]).get();PT_PREV[c.id]=pc&&pc.exists?(pc.data().daily||[]):[]}catch(e){continue}}const o=buildPortal(c.id);if(!o)continue;const h=ptHash(o);if(!force&&PORTAL_SYNC[c.id]===h)continue;
     try{const fresh=PORTAL_SYNC[c.id]===undefined;for(const u of ptUids(c)){if(fresh){const cur=await DB.doc('portal/'+u).get();if(cur&&cur.exists&&ptHash({...cur.data(),at:undefined})===ptHash({...o,at:undefined}))continue}
       await DB.doc('portal/'+u).set({...o,at:Date.now()})}PORTAL_SYNC[c.id]=h}catch(e){console.warn('portal sync',e)}}}
 
@@ -6135,7 +6158,7 @@ function buildPortalBill(cid){const c=S.clients[cid];if(!c||c.portalBill===false
   const docs={};fInvs().filter(i=>i.clientId===cid&&i.status==='issued'&&(i.date||'')>=addDays(T,-400)).forEach(i=>{try{docs[i.id]=invData(i.id)}catch(e){}});
   return {open,next,pays,docs,owed:Math.round(open.reduce((n,x)=>n+x.left,0))}}
 const PTB_SYNC={};
-async function portalBillSync(force){if((MODE!=='live'&&!window.PT_TEST)||READONLY||!isOwnerMe())return;
+async function portalBillSync(force){if((MODE!=='live'&&!window.PT_TEST)||READONLY||!isOwnerMe())return;if(LZ()&&!PRIV_FULL)return;
   for(const c of Object.values(S.clients)){if(!c.portalUid)continue;const o=buildPortalBill(c.id);const h=ptHash(o);if(!force&&PTB_SYNC[c.id]===h)continue;
     try{for(const u of ptUids(c))await DB.doc('portalbill/'+u).set({...o,at:Date.now()});PTB_SYNC[c.id]=h}catch(e){console.warn('portal bill',e)}}}
 let ptT=null;const portalSoon=()=>{clearTimeout(ptT);ptT=setTimeout(()=>{portalSync();portalApply();portalBillSync()},4000)};
