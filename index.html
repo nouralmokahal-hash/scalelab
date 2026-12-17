@@ -1427,9 +1427,9 @@ function vTasks(){
    ${fT?`<select data-ch="f" data-k="stage"><option value="">Any stage</option>${stages(fT).map(s=>`<option value="${s.k}" ${f.stage===s.k?'selected':''}>${esc(s.n)}</option>`).join('')}</select>`:''}
    <select data-ch="f" data-k="due">${[['','Any deadline'],['today','Due today or late'],['week','Due this week'],['month','Due this month'],['next','Due next month'],['none','No deadline']].map(([k,l])=>`<option value="${k}" ${f.due===k?'selected':''}>${l}</option>`).join('')}</select>
    <span class="sp"></span>
-   <div class="seg"><button class="${f.mode!=='board'&&f.mode!=='people'?'on':''}" data-a="fmode" data-v="table">List</button><button class="${board?'on':''}" data-a="fmode" data-v="board">Board</button><button class="${f.mode==='people'?'on':''}" data-a="fmode" data-v="people">By person</button></div></div>
+   <div class="seg"><button class="${f.mode!=='board'&&f.mode!=='people'&&f.mode!=='track'?'on':''}" data-a="fmode" data-v="table">List</button><button class="${board?'on':''}" data-a="fmode" data-v="board">Board</button><button class="${f.mode==='people'?'on':''}" data-a="fmode" data-v="people">By person</button><button class="${f.mode==='track'?'on':''}" data-a="fmode" data-v="track">🎬 Reel tracker</button></div></div>
    ${f.mode==='board'&&!fT?`<div class="banner info">Pick a task type to see its board.</div>`:''}
-   ${legend()}${f.mode==='people'?peopleBoard(ts):board?(fT==='reel'?reelBoardHtml(ts):boardHtml(ts,fT)):tableHtml(ts)}`;
+   ${f.mode==='track'?'':legend()}${f.mode==='track'?reelTrackHtml(ts):f.mode==='people'?peopleBoard(ts):board?(fT==='reel'?reelBoardHtml(ts):boardHtml(ts,fT)):tableHtml(ts)}`;
 }
 function tableHtml(ts){if(!ts.length)return `<div class="card">${empty('No tasks match these filters.','panda')}</div>`;
   return `<div class="card tw" style="padding:6px 10px">${canBulk()&&U.sel.size?bulkBar():''}<table><thead><tr>${canBulk()?`<th style="width:28px"><input type="checkbox" data-a="selAll" ${ts.length&&ts.every(t=>U.sel.has(t.id))?'checked':''}></th>`:''}<th>Task</th><th class="hide-m">Type</th><th>Stage</th><th>Who has it</th><th>Due</th><th class="hide-m">Alerts</th></tr></thead><tbody>
@@ -3148,11 +3148,33 @@ function reelBar(t,small){const R=reelsOf(t);if(!R.length)return '';const c=reel
   return `<div style="margin-top:5px"><div style="display:flex;height:6px;border-radius:4px;overflow:hidden;background:var(--soft);max-width:340px">${seg}</div>${small?'':`<div class="tiny" style="margin-top:3px;line-height:1.5">${txt}</div>`}</div>`}
 const reelWho=t=>[...new Set(reelsOf(t).filter(r=>!reelDone(r)&&r.st!=='ws'&&!RCLI.includes(r.st)).map(r=>reelPerson(t,r)).filter(Boolean))];
 function reelSubRows(t,colspan){return reelsOf(t).map(r=>{const st=RST[RSI(r.st)];const p=reelPerson(t,r);return `<tr class="click" data-a="rlJump" data-t="${t.id}" data-r="${r.id}" style="background:var(--soft)">${colspan?'<td></td>':''}<td><div style="padding-left:34px" class="small"><b>Reel ${r.n}</b>${r.idea?' · '+esc(r.idea):''}${r.cst==='changes'?' <span class="chip red">Client asked for changes</span>':''}</div></td><td class="small hide-m muted">${esc(r.rtype||'')}</td><td><span class="chip" style="background:${st[3]}1A;color:${st[3]}">${esc(st[1])}</span></td><td>${p&&!reelDone(r)&&r.st!=='ws'?`<span class="avs">${av(p)}</span>`:''}</td><td class="small muted">${r.shootId&&S.tasks[r.shootId]&&r.st==='ws'?'📷 '+fmtD(S.tasks[r.shootId].shootDate):''}</td><td class="hide-m"></td></tr>`}).join('')}
-function reelBoardHtml(ts){const sp=ts.filter(isSplit),old=ts.filter(t=>!isSplit(t));const items=sp.filter(t=>t.status!=='cancelled').flatMap(t=>reelsOf(t).map(r=>({t,r})));
-  const card=({t,r})=>{const p=reelPerson(t,r);return `<div class="kc" style="border-left-color:${RST[RSI(r.st)][3]}" data-a="rlJump" data-t="${t.id}" data-r="${r.id}"><div class="cliTag">${esc(cname(t.clientId))}</div><div class="tt">Reel ${r.n}${r.idea?' · '+esc(r.idea):''}</div><div class="tiny muted">${esc(t.title)}</div><div class="row small" style="gap:6px;margin-top:4px">${r.cst==='changes'?'<span class="chip red">Client asked for changes</span>':''}${r.st==='ws'&&r.shootId&&S.tasks[r.shootId]?`<span class="tiny">📷 ${fmtD(S.tasks[r.shootId].shootDate)}</span>`:r.st==='ws'?'<span class="tiny" style="color:var(--red)">No shoot yet</span>':''}<span class="sp"></span>${p&&!reelDone(r)&&r.st!=='ws'?`<span class="avs">${av(p,22)}</span>`:''}</div></div>`};
-  const cols=RST.map(s=>({s,items:items.filter(x=>x.r.st===s[0])}));
-  return `${sp.length?`<div class="board">${cols.map(c=>`<div class="col"><div class="ch"><span><i style="width:9px;height:9px;border-radius:50%;background:${c.s[3]};display:inline-block;margin-right:6px"></i>${esc(c.s[1])} <span class="o">${c.items.length}</span></span><span class="o">${c.s[2]?esc(ROLES[c.s[2]]):''}</span></div>${c.s[0]==='sd'&&c.items.length>8?c.items.slice(0,8).map(card).join('')+`<div class="tiny muted" style="padding:6px">+${c.items.length-8} more</div>`:c.items.map(card).join('')}</div>`).join('')}</div>`:''}
+function reelBoardHtml(ts){const sp=ts.filter(isSplit).filter(t=>t.status!=='cancelled'),old=ts.filter(t=>!isSplit(t));
+  const mine=k=>!isMgr()&&k&&has(ME,k);const anyMine=!isMgr()&&RST.some(s=>mine(s[2]));
+  const card=(t,R)=>{const ppl=[...new Set(R.filter(r=>!reelDone(r)&&r.st!=='ws').map(r=>reelPerson(t,r)).filter(Boolean))];const sh=R[0].st==='ws'?[...new Set(R.map(r=>r.shootId).filter(Boolean))].map(id=>S.tasks[id]).filter(Boolean):[];
+    return `<div class="kc" style="border-left-color:${RST[RSI(R[0].st)][3]}" data-a="openTask" data-id="${t.id}"><div class="cliTag">${esc(cname(t.clientId))}</div><div class="tt">${esc(t.title)}</div><div class="tiny muted">${R.length} reel${R.length>1?'s':''} here</div>
+     <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:6px">${R.map(r=>`<button class="chip ${r.cst==='changes'?'red':''}" style="cursor:pointer;border:0;min-width:26px;justify-content:center" title="Reel ${r.n}${r.idea?' · '+esc(r.idea):''}" data-a="rlJump" data-t="${t.id}" data-r="${r.id}">${r.n}</button>`).join('')}</div>
+     <div class="row small" style="gap:6px;margin-top:6px">${sh.length?`<span class="tiny">📷 ${sh.map(s=>fmtD(s.shootDate)).join(', ')}</span>`:R[0].st==='ws'&&R.some(r=>!r.shootId)?'<span class="tiny" style="color:var(--red)">Some have no shoot yet</span>':''}<span class="sp"></span>${ppl.length?`<span class="avs">${ppl.map(p=>av(p,22)).join('')}</span>`:''}</div></div>`};
+  const cols=RST.map(s=>{const g=sp.map(t=>({t,R:reelsOf(t).filter(r=>r.st===s[0])})).filter(x=>x.R.length);return {s,g,n:g.reduce((a,x)=>a+x.R.length,0)}});
+  const col=c=>{const dim=anyMine&&!mine(c.s[2]);const hi=anyMine&&mine(c.s[2]);
+    if(!c.n)return `<div class="col" style="flex:0 0 96px;min-height:60px;opacity:.7"><div class="tiny" style="font-weight:600;line-height:1.3">${esc(c.s[1])}</div><div class="tiny muted" style="margin-top:4px">0</div></div>`;
+    const head=`<div class="ch"><span><i style="width:9px;height:9px;border-radius:50%;background:${c.s[3]};display:inline-block;margin-right:6px"></i>${esc(c.s[1])} <span class="o">${c.n}</span></span><span class="o">${hi?'⭐ Your turn':c.s[2]?esc(ROLES[c.s[2]]):''}</span></div>`;
+    const body=c.s[0]==='sd'?`<div class="small" style="padding:8px">✅ ${c.n} reel${c.n>1?'s':''} scheduled</div>`:c.g.map(x=>card(x.t,x.R)).join('');
+    return `<div class="col" style="${dim?'opacity:.55;':''}${hi?'box-shadow:inset 0 0 0 2px var(--orange,#F47B20);':''}">${head}${body}</div>`};
+  return `${sp.length?`<div class="board">${cols.map(col).join('')}</div>`:''}
    ${old.length?`<h3 style="margin:18px 0 8px">Older reel tasks <span class="tiny muted" style="font-weight:400">· made before reels were split, they move as one task</span></h3>${boardHtml(old,'reel')}`:''}`}
+/* Tracker: one row per reel batch, steps across */
+function reelTrackHtml(ts){const sp=ts.filter(t=>isSplit(t)&&t.status!=='cancelled');if(!sp.length)return `<div class="card">${empty('No reel tasks match these filters.','panda')}</div>`;
+  const only=!!U.trMine;const mine=k=>k&&has(ME,k);
+  const cell=(t,s)=>{const R=reelsOf(t).filter(r=>r.st===s[0]);if(!R.length||(only&&!mine(s[2])))return '<td style="text-align:center;color:var(--muted)">·</td>';
+    const late=R.some(r=>r.cst==='changes');const key=t.id+'|'+s[0];const open=(U.trCell||'')===key;
+    return `<td style="text-align:center"><button class="chip ${late?'red':''}" style="cursor:pointer;border:0;min-width:32px;justify-content:center;font-weight:700;${open?'outline:2px solid '+s[3]+';':''}background:${late?'':s[3]+'22'};color:${late?'':s[3]}" data-a="trCell" data-v="${key}">${R.length}</button></td>`};
+  const openRow=(t,n)=>{const k=U.trCell||'';if(!k.startsWith(t.id+'|'))return '';const st=k.split('|')[1];const s=RST[RSI(st)];const R=reelsOf(t).filter(r=>r.st===st);if(!R.length)return '';
+    return `<tr><td colspan="${n}" style="background:var(--soft)"><div class="small" style="margin-bottom:6px"><b>${esc(s[1])}</b> · tap a reel to open it</div><div class="row" style="gap:6px;flex-wrap:wrap">${R.map(r=>`<button class="chip ${r.cst==='changes'?'red':''}" style="cursor:pointer;border:0" data-a="rlJump" data-t="${t.id}" data-r="${r.id}"><b>Reel ${r.n}</b>${r.idea?' · '+esc(r.idea):''}${r.cst==='changes'?' · changes':''}</button>`).join('')}</div></td></tr>`};
+  return `<div class="card"><div class="row" style="margin-bottom:10px;gap:10px"><div class="small muted sp">One row per reel batch. Each number is how many reels are at that step. Tap a number to see the reels.</div>${isMgr()?'':`<label class="small row" style="gap:6px;cursor:pointer"><input type="checkbox" data-a="trMine" ${only?'checked':''}> Only my turn</label>`}</div>
+   <div class="tw" style="overflow-x:auto"><table><thead><tr><th>Batch</th>${RST.map(s=>`<th style="text-align:center;font-size:11px;line-height:1.25;white-space:normal;min-width:70px">${esc(s[1])}</th>`).join('')}<th>Who</th></tr></thead><tbody>
+   ${sp.map(t=>{const R=reelsOf(t);const dn=R.filter(reelDone).length;return `<tr><td style="min-width:190px"><div class="cliTag">${esc(cname(t.clientId))}</div><b class="small" style="cursor:pointer" data-a="openTask" data-id="${t.id}">${esc(t.title)}</b><div class="tiny muted">${dn}/${R.length} ready${t.dueDate?' · due '+fmtD(t.dueDate):''}</div></td>${RST.map(s=>cell(t,s)).join('')}<td><span class="avs">${reelWho(t).map(id=>av(id,22)).join('')}</span></td></tr>${openRow(t,RST.length+2)}`}).join('')}
+   </tbody></table></div></div>`}
+
 function shootReels(sh){return linkedItems(sh).filter(isSplit).flatMap(t=>reelsOf(t).filter(r=>r.shootId===sh.id).map(r=>({t,r})))}
 function rlPdfList(title,client,list){const OR='#F47B20';
   const pg=(b)=>`<div class="reppg" style="background:#231F20;color:#fff;border-radius:16px;padding:26px 28px;margin-bottom:14px;font-family:Poppins,sans-serif"><div class="row" style="margin-bottom:14px"><img src="${SL_LOGO_W||SL_LOGO}" style="height:26px"><span class="sp"></span><span style="font-size:11px;letter-spacing:.2em;color:${OR};font-weight:600">REEL SCRIPTS</span></div>${b}</div>`;
@@ -5683,6 +5705,8 @@ function newMenu(){openModal(`<h2>Create</h2><div class="small muted" style="mar
 
 /* ============ EVENTS ============ */
 const A={
+  trCell:el=>{U.trCell=U.trCell===el.dataset.v?'':el.dataset.v;render()},
+  trMine:el=>{U.trMine=el.checked;render()},
   trTog:el=>{U.trOpen=U.trOpen||{};U.trOpen[el.dataset.id]=!U.trOpen[el.dataset.id];render()},
   rlOpen:el=>{U.rlOpen=U.rlOpen||{};U.rlOpen[el.dataset.r]=!U.rlOpen[el.dataset.r];renderDrawer()},
   rlJump:el=>{U.rlOpen={...(U.rlOpen||{}),[el.dataset.r]:true};U.taskId=el.dataset.t;closeModal();renderDrawer()},
