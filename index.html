@@ -2454,6 +2454,7 @@ function checklistToday(pid){const p=mem(pid);const cs=visClients().filter(c=>c.
 /* ---------- DAILY ADS REPORT ---------- */
 const CTYPES={ecom:{n:'E-commerce (sales)',s:'E-commerce',f:[['rev','💰 Revenue (EGP)',0.01],['orders','🛒 Orders',1]]},leads:{n:'Lead generation',s:'Leads',f:[['leads','📋 Leads',1]]},msgs:{n:'Messages',s:'Messages',f:[['msgs','💬 Messages',1]]},aware:{n:'Awareness',s:'Awareness',f:[['reach','👀 Reach',1],['impr','📊 Impressions',1]]}};
 const CTK=Object.keys(CTYPES);
+const metaForce=(c,M)=>{const t=(c?.campTypes||[]).filter(k=>CTYPES[k]);if(t.length===1)return t[0];if(t.length>1)return '';return (M&&M.type)||''};
 const cTypes=c=>{const t=(c?.campTypes||[]).filter(k=>CTYPES[k]);return t.length?t:['ecom']};
 const drKey=(d,cid)=>'r_'+d.replace(/-/g,'')+'_'+cid;
 const drGet=(d,cid)=>{const x=S.checklist[drKey(d,cid)];if(x&&x.r)return x.r;return ((ckDoc(d.slice(0,7)).rep||{})[d]||{})[cid]};
@@ -2508,7 +2509,7 @@ const metaDocId=(m,cid)=>'m_'+m.replace('-','')+'_'+cid;
 function metaDays(cid){const o={};Object.values(S.checklist).forEach(x=>{if(x&&x.id&&x.id.startsWith('m_')&&x.c===cid&&x.md)Object.assign(o,x.md)});return o}
 function metaMatch(c,name){const f=String((c.meta||{}).filter||'').trim();if(!f)return true;const n=String(name||'').toLowerCase();return f.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).some(w=>n.includes(w))}
 async function metaSync(cid,days,M0){const c=S.clients[cid];const M=M0||(c&&c.meta);if(!M||!(M.accts||[]).length)return {ok:false,msg:'No ad account linked'};
-  const until=addDays(today(),-0),since=addDays(today(),-(days||3));const agg={};const force=M.type||'';
+  const until=addDays(today(),-0),since=addDays(today(),-(days||3));const agg={};const force=metaForce(c,M);
   for(const act of M.accts){const j=await metaCall(`/insights?act=${encodeURIComponent(act)}&since=${since}&until=${until}`);
     (j.rows||[]).forEach(r=>{if(!metaMatch(c,r.n))return;const t=force||r.t;const a=agg[r.d]||(agg[r.d]={sp:0,rev:0,o:0,ld:0,ms:0,rc:0,im:0,cl:0,k:{},lk:{}});
       const E=t==='ecom'?1:0,Ld=t==='leads'?1:0,Ms=t==='msgs'?1:0;a.sp+=r.sp;a.rev+=E*r.rev;a.o+=E*r.o;a.ld+=Ld*r.ld;a.ms+=Ms*r.ms;a.rc+=r.rc;a.im+=r.im;a.cl+=r.cl;a.k[t]=(a.k[t]||0)+r.sp;a.lk[t]=(a.lk[t]||0)+(r.lc||0);
@@ -2542,9 +2543,13 @@ function metaCardHTML(c){const M=c.meta||{};const ac=M.accts||[];const can=metaC
   const D=metaDays(c.id);const ds=Object.keys(D).sort();const last=ds[ds.length-1];const y=last?D[last]:null;
   return `<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="sp" style="margin:0">📊 Meta ads</h2>${can?`<button class="btn sm" data-a="metaLink" data-id="${c.id}">${ac.length?'Edit link':'Link ad account'}</button>`:''}${ac.length&&can?`<button class="btn sm pri" data-a="metaSyncNow" data-id="${c.id}">↻ Sync now</button>`:''}${(M.groups||[]).length?`<button class="btn sm" onclick="metaGroupCopy('${c.id}',addDays(today(),-1))">📋 Yesterday’s branch report</button>`:''}</div>
    ${ac.length?`<div class="small" style="margin-bottom:6px">${ac.map(a=>`<span class="chip blue">${esc((M.names||{})[a]||a)}</span>`).join(' ')}</div>
-   ${(M.groups||[]).length?`<div class="tiny muted" style="margin-bottom:4px">Separate report for: ${M.groups.map(g=>`<b>${esc(g.n)}</b>`).join(', ')}</div>`:''}<div class="tiny muted">${M.filter?`Only campaigns with: <b>${esc(M.filter)}</b> · `:''}${M.type?`Counted as <b>${esc(CTYPES[M.type]?.s||M.type)}</b> · `:'Type from each campaign’s objective · '}${M.syncAt?'Last sync '+fmtT(M.syncAt):'Not synced yet'} · updates after midnight and again after 2:00 AM</div>
+   ${(M.groups||[]).length?`<div class="tiny muted" style="margin-bottom:4px">Separate report for: ${M.groups.map(g=>`<b>${esc(g.n)}</b>`).join(', ')}</div>`:''}<div class="tiny muted">${M.filter?`Only campaigns with: <b>${esc(M.filter)}</b> · `:''}${(()=>{const F=metaForce(c,M);const T=(c.campTypes||[]).filter(k=>CTYPES[k]);return F?`Counted as <b>${esc(CTYPES[F]?.s||F)}</b> · `:T.length>1?`Counted as <b>${T.map(k=>esc(CTYPES[k].s)).join(' + ')}</b> (from each campaign’s objective) · `:'Type from each campaign’s objective · '})()}${M.syncAt?'Last sync '+fmtT(M.syncAt):'Not synced yet'} · updates after midnight and again after 2:00 AM</div>
    ${M.err?`<div class="tiny" style="color:var(--red);margin-top:6px">⚠ ${esc(M.err)}</div>`:''}
-   ${balHTML(c)}${y?`<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><span class="tiny muted" style="width:100%">Latest day (${fmtD(last)})</span>${[['Spend',fmtN(y.sp)],['Purchases',fmtN(y.o)],['Revenue',fmtN(y.rev)],['ROAS',y.k.ecom?(y.rev/y.k.ecom).toFixed(2)+'x':'—'],['Leads',fmtN(y.ld)],['Messages',fmtN(y.ms)],['Impressions',fmtN(y.im)],['Reach',fmtN(y.rc)],['CTR',y.im?(y.cl/y.im*100).toFixed(2)+'%':'—'],...(cvrOf(y,'ecom')!=null?[['Conversion rate',cvrOf(y,'ecom').toFixed(2)+'%']]:[]),...(cvrOf(y,'leads')!=null?[['Lead conv. rate',cvrOf(y,'leads').toFixed(2)+'%']]:[])].filter(([l,v])=>!(['Leads','Messages'].includes(l)&&v==='0')).map(([l,v])=>`<div class="card stat" style="flex:1;min-width:90px;padding:10px"><div class="n" style="font-size:17px">${v}</div><div class="l">${l}</div></div>`).join('')}</div>`:''}`
+   ${balHTML(c)}${y?`<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><span class="tiny muted" style="width:100%">Latest day (${fmtD(last)})</span>${(()=>{const ct=(c.campTypes||[]).filter(k=>CTYPES[k]);const T=new Set(ct.length?ct:Object.keys(y.k||{}).filter(k=>(y.k[k]||0)>0));if(!T.size)T.add('ecom');const L=[['Spend',fmtN(y.sp)]];
+     if(T.has('ecom'))L.push(['Purchases',fmtN(y.o)],['Revenue',fmtN(y.rev)],['ROAS',y.k.ecom?(y.rev/y.k.ecom).toFixed(2)+'x':'—'],...(cvrOf(y,'ecom')!=null?[['Conversion rate',cvrOf(y,'ecom').toFixed(2)+'%']]:[]));
+     if(T.has('leads'))L.push(['Leads',fmtN(y.ld)],['Cost per lead',y.ld&&y.k.leads?fmtN(Math.round(y.k.leads/y.ld)):'—'],...(cvrOf(y,'leads')!=null?[['Lead conv. rate',cvrOf(y,'leads').toFixed(2)+'%']]:[]));
+     if(T.has('msgs'))L.push(['Messages',fmtN(y.ms)],['Cost per message',y.ms&&y.k.msgs?fmtN(Math.round(y.k.msgs/y.ms)):'—']);
+     L.push(['Impressions',fmtN(y.im)],['Reach',fmtN(y.rc)],['CTR',y.im?(y.cl/y.im*100).toFixed(2)+'%':'—']);return L})().map(([l,v])=>`<div class="card stat" style="flex:1;min-width:90px;padding:10px"><div class="n" style="font-size:17px">${v}</div><div class="l">${l}</div></div>`).join('')}</div>`:''}`
    :`<p class="small muted">Link this client’s Meta ad account so daily results fill in by themselves.</p>`}</div>`}
 async function metaLinkModal(cid){const c=S.clients[cid];const M=c.meta||{};openModal(`<h2>📊 Link Meta ad account · ${esc(c.name)}</h2><div id="mlBody" class="small muted">Loading ad accounts from Meta…</div>`);
   let A=[];try{A=(await metaCall('/accounts')).accounts||[]}catch(e){$('#mlBody').innerHTML=`<span style="color:var(--red)">Could not reach Meta: ${esc(e.message)}</span>`;return}
@@ -2595,7 +2600,7 @@ function drRead(){if(!DR)return null;const r=DR.r;['perf','note',...NUMF,'balanc
 const CRK_=['sp','im','rc','cl','o','rev','ld','ms','v3','tp','lc'];
 const creDoc=cid=>S.checklist['k_'+cid]||null;
 async function creSync(cid,days){const c=S.clients[cid];const M=c&&c.meta;if(!M||!(M.accts||[]).length)return {ok:false};
-  const old=creDoc(cid)||{};const T=today();const since=addDays(T,-(days||4)),until=addDays(T,-1);const force=M.type||'';
+  const old=creDoc(cid)||{};const T=today();const since=addDays(T,-(days||4)),until=addDays(T,-1);const force=metaForce(c,M);
   const ads={...(old.ads||{})};const kd={...(old.kd||{})};const f7={...(old.f7||{})};
   for(let d=since;d<=until;d=addDays(d,1))delete kd[d];
   for(const act of M.accts){const j=await metaCall(`/ads?act=${encodeURIComponent(act)}&since=${since}&until=${until}`);
@@ -5723,7 +5728,7 @@ const A={
   rpCopy:async()=>{try{await navigator.clipboard.writeText(U.rpSummary||'');toast('Summary copied')}catch(e){toast('Could not copy on this device')}},
   ptPreview:el=>ptPreview(el.dataset.id),
   metaLink:el=>metaLinkModal(el.dataset.id),
-  metaSyncNow:async el=>{el.disabled=true;el.textContent='Syncing…';try{const r=await metaSync(el.dataset.id,7);let cn='';try{const k=await creSync(el.dataset.id,creDoc(el.dataset.id)?7:30);cn=` · ${k.n||0} creatives`}catch(e2){cn=' · creatives failed: '+e2.message}try{await metaBal(true)}catch(e3){}toast(`Synced ${r.days} days from Meta${cn}`)}catch(e){toast('Sync failed: '+e.message)}render()},
+  metaSyncNow:async el=>{el.disabled=true;el.textContent='Syncing…';try{const r=await metaSync(el.dataset.id,Math.max(7,Number(today().slice(8,10))+1));let cn='';try{const k=await creSync(el.dataset.id,creDoc(el.dataset.id)?7:30);cn=` · ${k.n||0} creatives`}catch(e2){cn=' · creatives failed: '+e2.message}try{await metaBal(true)}catch(e3){}toast(`Synced ${r.days} days from Meta${cn}`)}catch(e){toast('Sync failed: '+e.message)}render()},
   rqF:el=>{U.rqF=el.dataset.v;render()},
   rqMark:el=>{const c=S.clients[el.dataset.id];if(!c)return;const st=el.dataset.st;const cur=(c.rqSt||{})[el.dataset.q]||{};const go=note=>{upd('clients',c.id,{rqSt:{...(c.rqSt||{}),[el.dataset.q]:st?{...cur,st,note:note||cur.note||'',at:Date.now(),by:ME.id}:{}}});toast(st==='done'?'Marked done. The client sees it in the portal':st==='declined'?'Declined. Let them know on WhatsApp':'Reopened');render()};
     if(st==='declined'){openModal(`<h2>Decline this request?</h2><form id="rqdf" class="fgrid"><label class="f full">Why? <span class="tiny muted">(only the team sees this)</span><input name="n" placeholder="e.g. Not in this month’s package"></label><div class="full row"><span class="sp"></span><button type="button" class="btn" data-a="closeModal">Cancel</button><button class="btn pri">Decline</button></div></form>`);$('#rqdf').onsubmit=e=>{e.preventDefault();const n=new FormData(e.target).get('n');closeModal();go(n)};return}go()},
