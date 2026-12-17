@@ -3030,6 +3030,7 @@ function vSettings(){const st=S.settings.main||{};const ro=READONLY||!isAdmin(ME
 
 /* ============ DRAWER (task) ============ */
 /* ---------- 🎬 REELS INSIDE ONE TASK (Dec 2026): each reel has its own script, status, shoot and client approval ---------- */
+const workDay=d=>isFri(d)?addDays(d,1):d;
 const RTYPES=['User-Generated Content (UGC)','Comparison Content','Announcement / Launch','Giveaway / Contest','Interactive Poll / Question','Case Study / Results','Relatable / Meme Content','FAQs / Common Mistakes','Tips & Hacks','Trends / Challenges','Problem–Solution','Testimonials / Social Proof','Before & After','Product Showcase','Tutorial / How-To','Behind the Scenes','Inspirational Content','Entertaining Content','Storytelling Content','Educational Content'];
 const RLOCS=['Client office','Client store / branch','Street','Mall','Studio','Café / restaurant','Home','Outdoors'];
 const RST=[['sc','Idea & script','cc','#8A6D3B'],['ia','Internal OK: script','md','#B26A00'],['ca','Client OK: script','am','#B26A00'],['ws','Waiting for shoot','am','#2563EB'],['ed','Editing','ve','#7C3AED'],['iv','Internal OK: video','md','#B26A00'],['cv','Client OK: video','am','#B26A00'],['rs','Ready to schedule','am','#16A34A'],['sd','Scheduled ✓','','#16A34A']];
@@ -3235,7 +3236,7 @@ function taskModal(pre={}){
    <label class="f">Title<input type="text" name="title" required placeholder="${type==='shoot'?'e.g. October product shoot':'e.g. 30 Oct offer post'}" value="${esc(pre.title||'')}"></label>
    <label class="f">Counts toward month<select name="month">${mOpts(pre.month||curMonth(),null)}</select></label>
    <label class="f">Quantity<input type="number" name="quantity" min="1" value="${esc(pre.quantity||1)}"></label>
-   <label class="f">Start date<input type="date" name="startDate" value="${esc(pre.startDate||'')}"></label><label class="f">Due date<input type="date" name="dueDate" value="${esc(pre.dueDate||'')}"></label>
+   <label class="f">Start date<input type="date" name="startDate" value="${esc(pre.startDate||workDay(today()))}"></label><label class="f">Due date<input type="date" name="dueDate" value="${esc(pre.dueDate||workDay(addDays(today(),14)))}"></label>
    ${wf.pub?`<label class="f full">Publishing calendar link <span class="tiny muted" style="display:inline">optional</span><input type="url" name="pubLink" placeholder="https://…" value="${esc(pre.pubLink||'')}"></label>`:''}
    ${wf.ads?`<label class="f">Needs ads?<select name="ads"><option value="">No</option><option value="1" ${pre.ads?'selected':''}>Yes</option></select></label>`:''}
    ${type==='post'||type==='story'?`<label class="f">Needs a photo shoot?<select name="needShoot"><option value="">No, straight to the designer</option><option value="1" ${pre.needShoot?'selected':''}>Yes</option></select></label>`:''}
