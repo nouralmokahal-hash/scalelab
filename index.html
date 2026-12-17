@@ -3032,7 +3032,7 @@ function vSettings(){const st=S.settings.main||{};const ro=READONLY||!isAdmin(ME
 /* ============ DRAWER (task) ============ */
 /* ---------- 🎬 REELS INSIDE ONE TASK (Dec 2026): each reel has its own script, status, shoot and client approval ---------- */
 const workDay=d=>isFri(d)?addDays(d,1):d;
-const RTYPES=['User-Generated Content (UGC)','Comparison Content','Announcement / Launch','Giveaway / Contest','Interactive Poll / Question','Case Study / Results','Relatable / Meme Content','FAQs / Common Mistakes','Tips & Hacks','Trends / Challenges','Problem–Solution','Testimonials / Social Proof','Before & After','Product Showcase','Tutorial / How-To','Behind the Scenes','Inspirational Content','Entertaining Content','Storytelling Content','Educational Content'];
+const RTGROUPS=[['💰 Sales & Leads Driven',['Talking Head','Product Showcase','Hero Video']],['🔥 Virality Driven',['Skit','Storytelling','TikTok Reel','Street Interview']]];const RTYPES=RTGROUPS.flatMap(g=>g[1]);
 const RLOCS=['Client office','Client store / branch','Street','Mall','Studio','Café / restaurant','Home','Outdoors'];
 const RST=[['sc','✍️ Writing script','cc','#8A6D3B'],['ia','👀 Script · with MD','md','#B26A00'],['ca','📨 Script · with client','am','#DC2626'],['ws','📷 Ready to shoot','am','#2563EB'],['ed','✂️ Editing','ve','#7C3AED'],['iv','👀 Video · with MD','md','#B26A00'],['cv','📨 Video · with client','am','#DC2626'],['rs','🗓 Ready to schedule','am','#16A34A'],['sd','✅ Scheduled','','#16A34A']];
 const RSI=k=>Math.max(0,RST.findIndex(x=>x[0]===k));
@@ -3080,7 +3080,7 @@ function reelsBox(t){const R=reelsOf(t);const open=U.rlOpen||{};const cnt={};R.f
      ${o?`<div style="padding:12px;border-top:1px solid var(--line)">
       ${lastNote?`<div class="banner ${r.cst==='changes'?'warn':'info'}" style="margin-bottom:10px">💬 <b>${esc(lastNote.by?mname(lastNote.by):'Client')}</b>: ${esc(String(lastNote.note).replace(/^Client: /,''))}</div>`:''}
       <div class="grid g3" style="gap:8px">
-       <label class="f">Type of reel<select data-ch="reelF" data-t="${t.id}" data-r="${r.id}" data-k="rtype" ${d}><option value="">Choose…</option>${RTYPES.map(x=>`<option ${r.rtype===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+       <label class="f">Type of reel<select data-ch="reelF" data-t="${t.id}" data-r="${r.id}" data-k="rtype" ${d}><option value="">Choose…</option>${RTGROUPS.map(g=>`<optgroup label="${esc(g[0])}">${g[1].map(x=>`<option ${r.rtype===x?'selected':''}>${esc(x)}</option>`).join('')}</optgroup>`).join('')}${r.rtype&&!RTYPES.includes(r.rtype)?`<option selected>${esc(r.rtype)}</option>`:''}</select></label>
        <label class="f">Person on camera<input type="text" list="rlWho" value="${esc(r.who||'')}" placeholder="Name, or No person needed" data-ch="reelF" data-t="${t.id}" data-r="${r.id}" data-k="who" ${d}></label>
        <label class="f">Location<input type="text" list="rlLoc" value="${esc(r.loc||'')}" placeholder="e.g. Client office" data-ch="reelF" data-t="${t.id}" data-r="${r.id}" data-k="loc" ${d}></label>
       </div>
