@@ -871,7 +871,7 @@ function apOverview(c){if(!metaOn())return '';const P=U.apP||{};const R=apKpis(c
 function apRow(c,P){const R=apKpis(c.id,P);const g=k=>R.K.find(x=>x.k===k)||{};const st=['res','cpr','roas','sp'].map(k=>g(k).st).filter(Boolean);const worst=st.includes('red')?'red':st.includes('amb')?'amb':st.length?'grn':'';return {c,R,g,worst}}
 /* daily budget of ACTIVE campaigns + ACTIVE ad sets, read from Meta through the worker (/budget) */
 const BUD={};let budBusy=false;
-async function budLoad(cs){if(!metaOn()||budBusy)return;const need=cs.filter(c=>((c.meta||{}).accts||[]).length&&(!BUD[c.id]||Date.now()-BUD[c.id].at>30*60e3));if(!need.length)return;budBusy=true;
+async function budLoad(cs){if(!metaOn()||budBusy)return;const need=cs.filter(c=>((c.meta||{}).accts||[]).length&&(!BUD[c.id]||Date.now()-BUD[c.id].at>3*36e5));if(!need.length)return;budBusy=true;
   try{for(const c of need){let d=0,l=0,ok=true;for(const a of c.meta.accts){try{const r=await metaCall('/budget?act='+encodeURIComponent(a));if(r&&r.error)throw new Error(r.error);d+=Number(r.daily)||0;l+=Number(r.life)||0}catch(e){ok=false}}BUD[c.id]={d,l,ok,at:Date.now()}}}finally{budBusy=false}try{scheduleRender()}catch(e){try{render()}catch(x){}}}
 function budCell(c){const b=BUD[c.id];if(!b)return '<span class="tiny muted">loading…</span>';if(!b.ok&&!b.d)return '<span class="tiny muted">—</span>';
   const y=(metaDays(c.id)[addDays(today(),-1)]||{}).sp;const low=b.d&&y!=null&&y<b.d*0.8;
