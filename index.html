@@ -1047,8 +1047,8 @@ function vAdsLab(){if(!navOk('adslab'))return '';if(U.view==='checklist'){U.alT=
   if(U.adsC&&S.clients[U.adsC]&&tab==='clients')return adsClientView(S.clients[U.adsC]);
   const openReqs=cs.flatMap(c=>adsReqs(c.id).filter(r=>r.status==='open').map(r=>({c,r})));const openCre=cs.reduce((n,c)=>n+treqOf(c.id).filter(x=>x.status==='open').length+(adsOf(c.id).creq||[]).filter(x=>x.status!=='received').length,0);
   const nFat=cs.reduce((q,c)=>q+creFatList(c.id).red.length,0),nWs=cs.reduce((q,c)=>q+winStock(c.id).length,0);
-  const lab={dash:'📊 Dashboard',clients:'🦊 Clients · '+cs.length,daily:'✓ Daily checklist',bal:'🏦 Balances',meet:'📅 Meeting requests'+(openReqs.length?' · '+openReqs.length:''),cre:'🎨 Creative requests'+(openCre?' · '+openCre:''),fat:'⚠ Fatigue watch'+(nFat?' · '+nFat:''),shk:'🚦 Scale / hold / kill',ws:'📦 Winner stock'+(nWs?' · '+nWs:''),lg:'🧮 Lead-gen tools'};
-  const AGR=[['📊 Overview',['dash'],0],['🦊 Clients',['clients'],0],['✓ Daily ops',['daily','bal','meet'],openReqs.length],['🎨 Creative testing',['cre','fat'],openCre+nFat],['🚦 Scaling & budget',['shk','ws'],nWs],['🧮 Lead-gen tools',['lg'],0]];
+  const lab={dash:'📊 Dashboard',clients:'🦊 Clients · '+cs.length,daily:'✓ Daily checklist',bal:'🏦 Balances',meet:'📅 Meeting requests'+(openReqs.length?' · '+openReqs.length:''),cre:'🎨 Creative requests'+(openCre?' · '+openCre:''),fat:'⚠ Fatigue watch'+(nFat?' · '+nFat:''),shk:'🚦 Scale / hold / kill',ws:'📦 Winner stock'+(nWs?' · '+nWs:'')};
+  const AGR=[['📊 Overview',['dash'],0],['🦊 Clients',['clients'],0],['✓ Daily ops',['daily','bal','meet'],openReqs.length],['🎨 Creative testing',['cre','fat'],openCre+nFat],['🚦 Scaling & budget',['shk','ws'],nWs]];
   const grp=AGR.find(x=>x[1].includes(tab))||AGR[0];
   const tabs=`<style>.altabs button{white-space:nowrap}</style><div class="seg altabs" style="margin-bottom:${grp[1].length>1?'10px':'16px'};flex-wrap:wrap">${AGR.map(x=>`<button class="${x===grp?'on':''}" data-a="alT" data-v="${x[1][0]}">${x[0]}${x[2]?` <span class="chip or" style="margin-left:4px;padding:0 7px">${x[2]}</span>`:''}</button>`).join('')}</div>${grp[1].length>1?`<div class="row" style="gap:6px;margin:0 0 16px;flex-wrap:wrap">${grp[1].map(k=>`<button class="btn sm ${tab===k?'pri':'ghost'}" data-a="alT" data-v="${k}">${lab[k]}</button>`).join('')}</div>`:''}`;
   if(tab==='dash')return tabs+apDash(cs);
@@ -1059,7 +1059,7 @@ function vAdsLab(){if(!navOk('adslab'))return '';if(U.view==='checklist'){U.alT=
   if(tab==='bal')return tabs+balListHTML(cs);
   if(tab==='shk')return tabs+shkHTML(cs);
   if(tab==='ws')return tabs+wsTabHTML(cs);
-  if(tab==='lg')return tabs+vLgTools();
+  if(tab==='lg'){U.alT='dash';return tabs+apDash(cs)}
   if(tab==='cre')return tabs+`<div class="banner info" style="margin-bottom:14px">The media buyer requests creatives from a client's Ads Lab tab. Requests for <b>our team</b> wait here until the Account Manager turns them into a task. Requests for the <b>client</b> wait until the Account Manager marks them received.</div>`+creReqsHTML(cs,false);
   if(recAuto())setTimeout(recAutoRun,0);
   const recTop=(isMgr(ME)||isOwnerMe())?(recAuto()?'':recBox('all'))+(isOwnerMe()?`<div class="row tiny muted" style="margin:-6px 0 14px;gap:8px"><span class="sp">🔁 Routine tasks: ${recAuto()?'<b>created automatically</b>':'<b>need the Account Manager’s OK</b> before they are created'}</span><button class="btn sm" data-a="recAutoT">${recAuto()?'Ask for approval again':'Switch to automatic'}</button></div>`:''):'';
