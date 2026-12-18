@@ -1387,9 +1387,11 @@ function workItems(pid){const T=today(),soon=addDays(T,2);const out=[];
     out.push({kind:'reel',t,cat,due,appr,back:g.back,act:reelAct(g.st,g.back),title:`${reelAct(g.st,g.back)} · ${n} reel${n>1?'s':''}`,sub:`Reel ${g.R.map(r=>r.n).sort((a,b)=>a-b).join(', ')}`,stage:RSN(g.st),rid:g.R[0].id,note:g.back?reelBackNote(g.R[0]):''})});
   // normal tasks
   visTasks().filter(t=>!isSplit(t)&&t.type!=='shoot'&&isActive(t)&&assignees(t).includes(pid)&&!stageOf(t).final&&!partDone(t,pid)&&!(t.recKey&&(effDue(t)||'')>addDays(T,2))).forEach(t=>{
-    const due=effDue(t),act=stageAct(t),appr=act==='Review';const back=!!(t.extraReq||(t.revisions&&/edit|plan|script|design/i.test(stageOf(t).n||'')&&(t.history||[]).slice(-1)[0]?.back));
-    const cat=isOver(t)?0:(isStuck(t)||(due&&due<=soon))?1:back?2:appr?3:4;
-    out.push({kind:'task',t,cat,due,appr,back,act,title:t.title,sub:WF[t.type]?.n||'',stage:stageOf(t).n||''})});
+    const due=effDue(t);let act=stageAct(t),appr=act==='Review';let back=!!(t.extraReq||(t.revisions&&/edit|plan|script|design/i.test(stageOf(t).n||'')&&(t.history||[]).slice(-1)[0]?.back));
+    const cr=t.clientResp;const crN=cr&&cr.at>=(t.stageSince||0)&&/^Client (Approval|Presentation)/i.test(stageOf(t).n||'');let note='',stage=stageOf(t).n||'';
+    if(crN){appr=false;if(cr.a==='ok'){act='Move to next step';stage='✅ Client approved in the portal'}else{back=true;act='Fix it';stage='✏️ Client asked for changes';note=cr.note||''}}
+    const cat=isOver(t)?0:crN?(cr.a==='ok'?1:2):(isStuck(t)||(due&&due<=soon))?1:back?2:appr?3:4;
+    out.push({kind:'task',t,cat,due,appr,back,act,note,title:t.title,sub:WF[t.type]?.n||'',stage})});
   return out.sort((a,b)=>a.cat-b.cat||(a.due||'9').localeCompare(b.due||'9'))}
 const PCAT=[['Overdue','red'],['Urgent · due soon','or'],['Sent back · needs changes','red'],['Waiting for your approval','pur'],['Coming up','']];
 function prioRow(x){const t=x.t;const late=x.cat===0;const due=x.due?(late?'Overdue · was due '+fmtD(x.due):'Due '+fmtD(x.due)):'';
@@ -6264,7 +6266,7 @@ function buildPortal(cid){const c=S.clients[cid];if(!c)return null;const m=curMo
   const ts=Object.values(S.tasks).filter(t=>t.clientId===cid&&PT_TYPES.includes(t.type)&&t.status!=='cancelled'&&((t.month||'')>=addMonth(m,-1)||isActive(t)));
   const live=ts.filter(t=>isActive(t)&&!stageOf(t).final);
   const rwait=live.filter(isSplit).flatMap(t=>reelsOf(t).filter(r=>r.st==='ca'||r.st==='cv').map(r=>({k:'r:'+t.id+':'+r.id+':'+(r.stAt||0),n:r.n,task:t.title,kind:r.st==='ca'?'script':'video',idea:r.idea||'',rtype:r.rtype||'',who:r.who||'',loc:r.loc||'',script:String(r.script||'').slice(0,4000),refs:(r.refs||[]).map(safeUrl).filter(Boolean).slice(0,8),video:r.st==='cv'?safeUrl(r.video)||'':''})));
-  const waiting=live.filter(t=>!isSplit(t)&&ptStage(t).k==='you').map(t=>({id:t.id,title:t.title,type:WF[t.type]?.n||t.type,stage:stageOf(t).n.replace(/^Client (Approval|Presentation):?\s*/i,'')||'Approval',link:ptLink(t)}));
+  const waiting=live.filter(t=>!isSplit(t)&&ptStage(t).k==='you').map(t=>({id:t.id,sv:t.stageSince||0,title:t.title,type:WF[t.type]?.n||t.type,stage:stageOf(t).n.replace(/^Client (Approval|Presentation):?\s*/i,'')||'Approval',link:ptLink(t)}));
   const nsh=Object.values(S.tasks).filter(x=>x.type==='shoot'&&x.clientId===cid&&isActive(x)&&(x.shootDate||'')>=T).sort((a,b)=>(a.shootDate||'').localeCompare(b.shootDate||''))[0];
   const pipeline=live.filter(t=>isSplit(t)||ptStage(t).k!=='you').map(t=>{const sp=isSplit(t);const L=ptNice(t);const SS=stages(t.type).filter(s=>!s.final);const ix=SS.indexOf(stageOf(t));const rl=sp?ptReels(t):null;
     return {title:t.title,type:ptType(t),st:sp?'🎬 Reels in progress':L.n,d:sp?'':(/Ready to shoot/.test(L.n)&&nsh?'shoot:'+nsh.shootDate:L.d),k:sp?(rl.b.some(x=>x.l==='Waiting for your review')?'you':'wip'):ptStage(t).k,due:t.dueDate||'',step:sp?0:ix+1,of:sp?0:SS.length,rl}}).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')).slice(0,30);
@@ -6319,7 +6321,7 @@ async function portalApply(){if((MODE!=='live'&&!window.PT_TEST)||READONLY||!ME|
       if(c&&!c.portalUid){await upd('clients',c.id,{portalUid:uid,portalCode:'',portalSince:Date.now()});PORTAL_SYNC[c.id]=undefined;try{await DB.doc('creq/'+uid).set({r:q.r||{},claimOk:c.name,at:Date.now()})}catch(e){}continue}}
     const c=ptOwner(uid);if(!c)continue;const seen=c.portalSeen||{};const patch={};
     for(const [k,r] of Object.entries(q.r||{})){if(!r||!r.at||(seen[k]||0)>=r.at)continue;patch[k]=r.at;
-      if(k.startsWith('t:')){const t=S.tasks[k.slice(2)];if(!t)continue;const am=recAm(c)||t.people?.am;const who=[am].filter(Boolean);
+      if(k.startsWith('t:')){const t=S.tasks[k.slice(2).split(':')[0]];if(!t)continue;const am=recAm(c)||t.people?.am;const who=[am].filter(Boolean);
         const text=(r.a==='ok'?'✅ Client approved this in the portal':'✏️ Client requested changes in the portal')+(r.note?':\n'+r.note:'')+(who.length?'\n@'+mname(who[0]):'');
         await upd('tasks',t.id,{comments:[...(t.comments||[]),{by:'portal',t:r.at,sys:1,text,mentions:who}],clientResp:{a:r.a,note:r.note||'',at:r.at}})}
       else if(k.startsWith('r:')){const [,tid,rid,sa]=k.split(':');const t=S.tasks[tid];if(!t||!isSplit(t))continue;const rr=reelsOf(t).find(x=>x.id===rid);if(!rr||!['ca','cv'].includes(rr.st)||String(rr.stAt||0)!==sa)continue;
@@ -6352,7 +6354,7 @@ const PTLOC=()=>PTL()==='ar'?'ar-EG-u-nu-latn':'en-GB';
 const ptM=m=>m?pd(m+'-01').toLocaleDateString(PTLOC(),{month:'long',year:'numeric'}):'';
 const ptMs=m=>PTL()==='ar'?pd(m+'-01').toLocaleDateString(PTLOC(),{month:'long'}):fmtM(m).split(' ')[0].slice(0,3);
 const ptLangBtn=()=>`<button type="button" class="ptlang" data-ptlang>${PTL()==='ar'?'English':'العربية'}</button>`;
-const PT_AR={
+const PT_AR={'Your approval keeps everything on schedule. Your answer and notes go straight to your account manager.':'موافقتك تحافظ على سير العمل في موعده. ردك وملاحظاتك تصل مباشرة لمدير حسابك.',
  'Store sales (net)':'مبيعات المتجر (صافي)','Store orders':'طلبات المتجر','Returns':'المرتجعات','Cost of ads':'تكلفة الإعلانات من المبيعات','📦 Low stock':'📦 مخزون منخفض','Best to restock these soon so ads don’t send people to sold-out sizes.':'يفضل إعادة توفير هذه المنتجات قريباً حتى لا ترسل الإعلانات العملاء لمقاسات نفدت.',
  '🏦 Ad account balance':'🏦 رصيد الحساب الإعلاني','Remaining balance':'الرصيد المتبقي','Enough for about':'يكفي لحوالي','days':'أيام','day':'يوم','Please top up soon':'برجاء شحن الرصيد قريباً',' so your ads keep running.':' حتى تستمر إعلاناتك.',
  'Conversion rate':'معدل التحويل','Lead conversion rate':'معدل تحويل العملاء المحتملين',
@@ -6624,7 +6626,7 @@ Object.assign(PT_AR,{'📦 Deliverables':'📦 التسليمات','delivered':'
 try{PT_RX.push([/^([▲▼]) from (.+)$/,'$1 من $2'],[/^Step (\d+) of (\d+)$/,'الخطوة $1 من $2'],[/^✓ (\d+) delivered this month$/,'✓ تم تسليم $1 هذا الشهر'],[/^Expected by (.+)$/,'متوقع بحلول $1'],[/^Shoot on (.+)$/,'التصوير يوم $1'],[/^🖨 Print (.+)$/,'🖨 طباعة $1'])}catch(e){}
 function portalHTML(p,resp,preview){resp=resp||{};PT_CUR=p;const r=k=>resp[k];const fd=d=>d?pd(d).toLocaleDateString(PTLOC(),{weekday:'short',day:'numeric',month:'short'}):'';
   const wa=t=>`https://wa.me/201011058068?text=${encodeURIComponent(t)}`;
-  const respBtns=(k,label)=>`<div class="ptbtns"><a class="ptb ok" ${preview?'':`href="${wa('✅ Approved: '+label+' ('+p.client+')')}" target="_blank" rel="noopener"`}>✓ Approve</a><a class="ptb" ${preview?'':`href="${wa('✏️ Changes needed on '+label+' ('+p.client+'):\n')}" target="_blank" rel="noopener"`}>Request changes</a></div>`;
+  const respBtns=k=>respBtnsOld(k);
   const respBtnsOld=(k)=>{const x=r(k);if(x)return `<div class="ptok ${x.a==='ok'?'g':'o'}">${x.a==='ok'?'✓ You approved this':'✏️ You asked for changes'}${x.note?': '+esc(x.note):''} <button class="ptlink" ${preview?'disabled':''} data-pt="undo" data-k="${esc(k)}">Undo</button></div>`;
     return `<div class="ptbtns"><button class="ptb ok" ${preview?'disabled':''} data-pt="ok" data-k="${esc(k)}">✓ Approve</button><button class="ptb" ${preview?'disabled':''} data-pt="chg" data-k="${esc(k)}">Request changes</button></div>`};
   const last=p.ads.at(-1),prev=p.ads.at(-2);const dl=(a,b,inv)=>a==null||b==null||!b?'':(x=>`<span class="ptd ${(inv?-x:x)>=0?'up':'dn'}">${x>=0?'▲':'▼'} ${Math.abs(Math.round(x))}%</span>`)((a-b)/b*100);
@@ -6635,8 +6637,8 @@ function portalHTML(p,resp,preview){resp=resp||{};PT_CUR=p;const r=k=>resp[k];co
   <section class="pthero"><div class="ptk">Client portal · ${esc(p.m?ptM(p.m):p.mLabel)}</div><h1>Hi ${esc(p.client)} 👋</h1>${p.note?`<div class="ptnote"><b>From your team${p.am?' · '+esc(p.am):''}</b><p>${esc(p.note)}</p></div>`:`<p class="ptsub">Here's where everything stands right now.</p>`}</section>
   <div style="margin:0 0 14px"><button type="button" class="ptb" onclick="(document.querySelector('.ptdeliv')||{}).scrollIntoView&&document.querySelector('.ptdeliv').scrollIntoView({behavior:'smooth',block:'start'})">📦 Your deliverables</button></div>
   ${ptOnbHTML(p,preview)}
-  ${(p.waiting.length||wcal.length||(p.rwait||[]).length)?`<section class="ptc you"><h2>⏳ Waiting for you <span>${p.waiting.length+wcal.length+(p.rwait||[]).length}</span></h2><p class="ptsub">Your approval keeps everything on schedule. ${(p.rwait||[]).length?'For reels, your answer and notes go straight to your account manager.':'The buttons send your answer to us on WhatsApp.'}</p>
-    ${p.waiting.map(w=>`<div class="ptw"><div class="sp"><b>${esc(w.title)}</b><div class="pts">${esc(w.type)} · ${esc(w.stage)}</div>${w.link?`<a class="ptlink" href="${esc(w.link)}" target="_blank" rel="noopener">Open to review ↗</a>`:''}</div>${respBtns('t:'+w.id,w.type+' · '+w.title)}</div>`).join('')}
+  ${(p.waiting.length||wcal.length||(p.rwait||[]).length)?`<section class="ptc you"><h2>⏳ Waiting for you <span>${p.waiting.length+wcal.length+(p.rwait||[]).length}</span></h2><p class="ptsub">Your approval keeps everything on schedule. Your answer and notes go straight to your account manager.</p>
+    ${p.waiting.map(w=>`<div class="ptw"><div class="sp"><b>${esc(w.title)}</b><div class="pts">${esc(w.type)} · ${esc(w.stage)}</div>${w.link?`<a class="ptlink" href="${esc(w.link)}" target="_blank" rel="noopener">Open to review ↗</a>`:''}</div>${respBtns('t:'+w.id+':'+(w.sv||0))}</div>`).join('')}
     ${(p.rwait||[]).map(w=>`<div class="ptw" style="flex-direction:column;align-items:stretch"><div><b>🎬 Reel ${w.n} · ${w.kind==='script'?'Script':'Video'}</b><div class="pts">${esc(w.task)}${w.idea?' · '+esc(w.idea):''}</div>${[w.rtype,w.who&&('👤 '+w.who),w.loc&&('📍 '+w.loc)].filter(Boolean).length?`<div class="pts" style="margin-top:4px">${[w.rtype,w.who&&('👤 '+w.who),w.loc&&('📍 '+w.loc)].filter(Boolean).map(esc).join(' · ')}</div>`:''}${w.kind==='script'&&w.script?`<div class="ptcap" style="white-space:pre-wrap;margin-top:8px" data-noi18n>${esc(w.script)}</div>`:''}${w.refs.length&&w.kind==='script'?`<div style="margin-top:6px">${w.refs.map((u,i)=>`<a class="ptlink" href="${esc(u)}" target="_blank" rel="noopener">Reference ${i+1} ↗</a> `).join('')}</div>`:''}${w.video?`<a class="ptlink" href="${esc(w.video)}" target="_blank" rel="noopener">▶ Watch the video ↗</a>`:''}</div><div style="margin-top:8px">${respBtnsOld(w.k)}</div></div>`).join('')}
     ${wcal.map(s=>`<div class="ptw"><div class="sp"><b>${s.ic} ${esc(s.f)} · ${fd(s.date)}</b><div class="ptcap">${esc(s.cap)||'<i>Caption coming</i>'}</div></div>${respBtns('c',s.f+' caption for '+fd(s.date))}</div>`).join('')}</section>`:''}
   <div class="ptg">
