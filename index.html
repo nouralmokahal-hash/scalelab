@@ -508,6 +508,24 @@ h2{letter-spacing:-.005em}
 #side nav a.on .ic{color:var(--accent)}
 @media(max-width:900px){#view{padding:18px 14px 70px}.card{padding:15px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* calendar: week strip, toolbar, week view */
+.wkstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.wkday{background:var(--card);border:1px solid #ECE9E3;border-radius:14px;padding:10px;min-height:120px;box-shadow:0 1px 2px rgba(35,31,32,.04)}
+.wkday.today{border-color:var(--accent);box-shadow:0 0 0 2px rgba(244,123,32,.15)}
+.wkday.fri{background:#F7F6F3}
+.wkday .wdh{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}.wkday .wdh b{font-size:18px}.wkday .wdh span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.wkday .wi{display:block;font-size:11.5px;padding:5px 7px;border-radius:8px;margin-bottom:5px;cursor:pointer;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+.wkday .wi.sh{background:#FFF1E6;color:#9A4A0B}.wkday .wi.mt{background:#DDF4F8;color:#0F5E6B}.wkday .wi.im{background:#ECE6FA;color:#5B44B8}.wkday .wi.du{background:#FDECEA;color:#B3261E}.wkday .wi.bd{background:#FFF4CC;color:#7A5900}
+.wkday .wn{font-size:11px;color:var(--muted)}
+@media(max-width:900px){.wkstrip{grid-template-columns:1fr}.wkday{min-height:0}}
+.caltool{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+details.calshow{position:relative}details.calshow>summary{list-style:none;cursor:pointer}details.calshow>summary::-webkit-details-marker{display:none}
+details.calshow .calpanel{position:absolute;z-index:30;top:38px;left:0;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:10px 14px;display:grid;gap:8px;min-width:220px}
+details.calshow .calpanel label{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}
+.cal.wk .d{min-height:300px}
+/* mixed Arabic + English: each line takes the direction of its first letter, English words stay in place */
+textarea,input[type=text],input[type=search],input:not([type]),[style*="pre-wrap"],.ptcap,.brief,.bidi{unicode-bidi:plaintext;text-align:start}
+.bidi>div{unicode-bidi:plaintext;text-align:start;min-height:1em}
 /* shared pieces */
 .kline{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}
 .kpill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--muted);white-space:nowrap}
@@ -1222,8 +1240,8 @@ function sparkline(vals,col='#2a78d6',w=120,h=34){if(vals.length<2)return '';con
   return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;margin-top:6px"><polyline points="${pts.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="3.5" fill="${col}" stroke="#fff" stroke-width="1.5"/></svg>`}
 function gauge(pct,label,col){const v=pct==null?0:pct;const r=52,C=Math.PI*r;return `<svg viewBox="0 0 130 78" width="170" style="display:block;margin:0 auto"><path d="M13 70 A52 52 0 0 1 117 70" fill="none" stroke="#EDE9E4" stroke-width="13" stroke-linecap="round"/><path d="M13 70 A52 52 0 0 1 117 70" fill="none" stroke="${col}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${C*v/100} ${C}"/><text x="65" y="62" text-anchor="middle" style="font:700 22px Poppins;fill:var(--ink)">${pct==null?'—':pct+'%'}</text></svg><div class="tiny muted" style="text-align:center;margin-top:2px">${esc(label)}</div>`}
 function colChart(months,series,show,h=170){const mx=Math.max(1,...months.flatMap(m=>series.map(s=>s.get(m))));const step=mx/4;
-  const grid=[0,1,2,3,4].map(i=>`<div style="position:absolute;left:0;right:0;bottom:${i/4*100}%;border-top:1px ${i?'dashed':'solid'} #ECE8E3"><span class="tiny" style="position:absolute;left:0;top:-15px;color:#A7A09A">${show&&i?fmtN(step*i/1000,0)+'K':''}</span></div>`).join('');
-  return `<div style="position:relative;height:${h}px;margin:24px 0 0 ${show?28:0}px">${grid}<div style="position:absolute;inset:0;display:flex;align-items:flex-end;gap:10px;padding:0 6px">${months.map(m=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;position:relative" ${tipA(pd(m+'-01').toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' · '+series.map(s=>s.n+': '+(show?'EGP '+EGP(s.get(m)):'•••')).join(' · '))}><div style="display:flex;gap:2px;align-items:flex-end;height:100%">${series.map(s=>`<div style="width:16px;height:${s.get(m)/mx*100}%;min-height:${s.get(m)>0?3:0}px;background:${s.c};border-radius:4px 4px 0 0"></div>`).join('')}</div></div>`).join('')}</div></div>
+  const grid=[0,1,2,3,4].map(i=>`<div style="position:absolute;left:0;right:0;bottom:${i/4*100}%;border-top:1px ${i?'dashed':'solid'} #ECE8E3"><span class="tiny" style="position:absolute;left:0;top:-15px;color:#A7A09A">${show&&i?(show==='n'?(mx<8?(step*i).toFixed(1).replace(/\.0$/,''):Math.round(step*i)):fmtN(step*i/1000,0)+'K'):''}</span></div>`).join('');
+  return `<div style="position:relative;height:${h}px;margin:24px 0 0 ${show?28:0}px">${grid}<div style="position:absolute;inset:0;display:flex;align-items:flex-end;gap:10px;padding:0 6px">${months.map(m=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;position:relative" ${tipA(pd(m+'-01').toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' · '+series.map(s=>s.n+': '+(show==='n'?s.get(m):show?'EGP '+EGP(s.get(m)):'•••')).join(' · '))}><div style="display:flex;gap:2px;align-items:flex-end;height:100%">${series.map(s=>`<div style="width:16px;height:${s.get(m)/mx*100}%;min-height:${s.get(m)>0?3:0}px;background:${s.c};border-radius:4px 4px 0 0"></div>`).join('')}</div></div>`).join('')}</div></div>
    <div style="display:flex;gap:10px;padding:6px 6px 0 ${show?34:6}px">${months.map(m=>`<div class="tiny muted" style="flex:1;text-align:center">${pd(m+'-01').toLocaleDateString('en-GB',{month:'short'})}</div>`).join('')}</div>
    <div class="row tiny muted" style="gap:14px;margin-top:10px">${series.map(s=>`<span><i style="display:inline-block;width:10px;height:10px;background:${s.c};border-radius:3px;vertical-align:-1px"></i> ${s.n}</span>`).join('')}</div>`}
 /* ---------- NOW WORKING ON + BOSS DASHBOARD ---------- */
@@ -1792,11 +1810,12 @@ function boardHtml(ts,type){const st=stages(type);const f=U.f;
 
 /* ---------- CALENDAR ---------- */
 function vCal(){
-  const c=U.cal;if(!c.m)c.m=curMonth();if(c.stg===undefined)c.stg=1;const m=c.m;const first=pd(m+'-01');
-  if(c.view==null)c.view=innerWidth<700?'list':'month';
-  const start=new Date(first);start.setDate(1-((first.getDay()+1)%7)); // weeks start Saturday
-  const days=[];for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);days.push(ymd(d))}
-  const from=days[0],to=days[41];const items={};const add=(d,h)=>{(items[d]=items[d]||[]).push(h)};
+  const c=U.cal;if(!c.m)c.m=curMonth();if(!c.v2){c.v2=1;c.stg=0;c.start=0;if(c.view==null)c.view=innerWidth<700?'list':'week'}if(c.stg===undefined)c.stg=0;const m=c.m;const first=pd(m+'-01');
+  if(c.view==null)c.view=innerWidth<700?'list':'week';
+  const wkS=d=>{const x=pd(d);x.setDate(x.getDate()-((x.getDay()+1)%7));return ymd(x)};if(!c.ws)c.ws=wkS(pd(today()).getDay()===5?addDays(today(),1):today());
+  const start=c.view==='week'?pd(c.ws):new Date(first);if(c.view!=='week')start.setDate(1-((first.getDay()+1)%7)); // weeks start Saturday
+  const days=[];for(let i=0;i<(c.view==='week'?7:42);i++){const d=new Date(start);d.setDate(start.getDate()+i);days.push(ymd(d))}
+  const from=days[0],to=days[days.length-1];const items={};const add=(d,h)=>{(items[d]=items[d]||[]).push(h)};
   const pf=isMgr(ME)?c.person:'',cf=c.client;
   if(c.meet)Object.values(S.meetings).forEach(x=>{if(x.status==='cancelled'||!x.date||x.date<from||x.date>to||pausedC(x.clientId))return;if(cf&&(x.clientId||'_int')!==cf)return;if(pf&&!(x.attendees||[]).includes(pf))return;if(!isMgr(ME)&&!(x.attendees||[]).includes(ME.id))return;
     add(x.date,{s:x.start||'',h:`<span class="ev ${x.kind==='internal'?'imeet':'meet'}" data-a="openMeeting" data-id="${x.id}">${x.clientId?`<span class="evc">${esc(cname(x.clientId))}</span>`:''}${esc(h12(x.start))} ${esc(x.title)}</span>`})});
@@ -1820,20 +1839,30 @@ function vCal(){
   const T=today();
   const typeOpts=TYPE_GROUPS.map(([mm,ks])=>ks.map(k=>`<option value="${k}" ${c.type===k?'selected':''}>${esc(WF[k].n)}</option>`).join('')).join('');
   const cats=['todo','prog','rev','hold'].concat(c.done?['done']:[]);
-  const grid=`<div class="cal">${['Sat','Sun','Mon','Tue','Wed','Thu','Fri'].map(d=>`<div class="dh">${d}</div>`).join('')}
-   ${days.map(d=>{const it=items[d]||[];const dd=pd(d);return `<div class="d ${d.slice(0,7)!==m?'out':''} ${dd.getDay()===5?'fri':''} ${d===T?'today':''}" ${it.length?`data-a="calDay" data-d="${d}"`:''}><span class="dn">${dd.getDate()}</span>${it.slice(0,4).map(x=>x.h).join('')}${it.length>4?`<span class="calmore" data-a="calDay" data-d="${d}">+${it.length-4} more</span>`:''}</div>`}).join('')}</div>`;
-  const md=days.filter(d=>d.slice(0,7)===m&&(items[d]||[]).length);
+  const WK=c.view==='week';const grid=`<div class="cal ${WK?'wk':''}">${['Sat','Sun','Mon','Tue','Wed','Thu','Fri'].map(d=>`<div class="dh">${d}</div>`).join('')}
+   ${days.map(d=>{const it=items[d]||[];const dd=pd(d);return `<div class="d ${!WK&&d.slice(0,7)!==m?'out':''} ${dd.getDay()===5?'fri':''} ${d===T?'today':''}" ${it.length?`data-a="calDay" data-d="${d}"`:''}><span class="dn">${dd.getDate()}</span>${it.slice(0,WK?12:4).map(x=>x.h).join('')}${it.length>(WK?12:4)?`<span class="calmore" data-a="calDay" data-d="${d}">+${it.length-(WK?12:4)} more</span>`:''}</div>`}).join('')}</div>`;
+  const md=days.filter(d=>(WK||d.slice(0,7)===m)&&(items[d]||[]).length);
   const list=`<div class="card calist">${md.length?md.map(d=>`<div class="cald ${d===T?'today':''}"><div class="caldh">${pd(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}${d===T?' · Today':''}</div>${items[d].map(x=>x.h).join('')}</div>`).join(''):'<div class="muted small">Nothing this month with these filters.</div>'}</div>`;
-  return `${isMgr(ME)||isOwnerMe()?shootsOverview():''}<div class="filters"><button class="btn sm" data-a="calNav" data-v="-1">‹</button><b style="min-width:150px;text-align:center">${fmtM(m)}</b><button class="btn sm" data-a="calNav" data-v="1">›</button><button class="btn sm" data-a="calNav" data-v="0">Today</button>
-   <div class="seg"><button class="${c.view==='month'?'on':''}" data-a="calView" data-v="month">Month</button><button class="${c.view==='list'?'on':''}" data-a="calView" data-v="list">List</button></div>
-   <span class="checks">${[['meet','Meetings'],['shoot','Shoots'],['start','Task starts'],['stg','Stage deadlines'],['due','Final due dates'],['done','Delivered'],['bday','Birthdays']].map(([k,l])=>`<label><input type="checkbox" data-ch="cal" data-k="${k}" ${c[k]?'checked':''}>${l}</label>`).join('')}</span>
-   <select data-ch="calf" data-k="client"><option value="">All clients</option>${visClients().filter(actC).map(x=>`<option value="${x.id}" ${cf===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
-   ${!isMgr(ME)?'':`<select data-ch="calf" data-k="person"><option value="">Everyone</option>${members().map(x=>`<option value="${x.id}" ${pf===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`}
-   <select data-ch="calf" data-k="type"><option value="">All task types</option>${typeOpts}</select></div>
+  const SHOW=[['meet','Meetings'],['shoot','Shoots'],['due','Final due dates'],['stg','Stage deadlines'],['start','Task starts'],['done','Delivered'],['bday','Birthdays']];const nOn=SHOW.filter(([k])=>c[k]).length;
+  const ttl=WK?(pd(days[0]).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' – '+pd(days[6]).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})):fmtM(m);
+  return `${calWeekStrip()}${isMgr(ME)||isOwnerMe()?foldBar('cal_shoots','📷 Shoots overview · reels with no shoot booked',shootsOverview()):''}<div class="caltool"><button class="btn sm" data-a="calNav" data-v="-1">‹</button><b style="min-width:170px;text-align:center">${esc(ttl)}</b><button class="btn sm" data-a="calNav" data-v="1">›</button><button class="btn sm" data-a="calNav" data-v="0">Today</button>
+   <div class="seg"><button class="${c.view==='week'?'on':''}" data-a="calView" data-v="week">Week</button><button class="${c.view==='month'?'on':''}" data-a="calView" data-v="month">Month</button><button class="${c.view==='list'?'on':''}" data-a="calView" data-v="list">List</button></div>
+   <details class="calshow"><summary class="btn sm">👁 Show · ${nOn} of ${SHOW.length} ▾</summary><div class="calpanel">${SHOW.map(([k,l])=>`<label><input type="checkbox" style="width:auto" data-ch="cal" data-k="${k}" ${c[k]?'checked':''}>${l}</label>`).join('')}</div></details>
+   <select data-ch="calf" data-k="client" style="width:auto"><option value="">All clients</option>${visClients().filter(actC).map(x=>`<option value="${x.id}" ${cf===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+   ${!isMgr(ME)?'':`<select data-ch="calf" data-k="person" style="width:auto"><option value="">Everyone</option>${members().map(x=>`<option value="${x.id}" ${pf===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`}
+   <select data-ch="calf" data-k="type" style="width:auto"><option value="">All task types</option>${typeOpts}</select></div>
    ${legend(cats,1)}${c.view==='list'?list:grid}
    <div class="card" style="margin-top:18px"><h2>Upcoming shoots & meetings · next 14 days</h2>${(()=>{const e=upcoming(isMgr(ME)?(pf||null):ME.id,T,addDays(T,14)).filter(x=>(c.meet||x.k!=='meet')&&(c.shoot||x.k!=='shoot')&&(!cf||((x.o.clientId||'_int')===cf)));return e.length?e.map(evRow).join(''):'<div class="muted small">Nothing scheduled.</div>'})()}</div>`;
 }
 
+/* this week at a glance (top of Calendar) */
+function calWeekStrip(){if(!ME)return '';const T=today();const mgr=isMgr(ME)||isOwnerMe();const D=Array.from({length:7},(_,i)=>addDays(T,i));const by={};D.forEach(d=>by[d]=[]);
+  Object.values(S.meetings).forEach(x=>{if(x.status==='cancelled'||!by[x.date]||pausedC(x.clientId))return;if(!mgr&&!(x.attendees||[]).includes(ME.id))return;by[x.date].push({o:'1'+(x.start||''),h:`<span class="wi ${x.kind==='internal'?'im':'mt'}" data-a="openMeeting" data-id="${x.id}">🤝 ${esc(h12(x.start||''))} ${esc(x.title)}${x.clientId?' · '+esc(cname(x.clientId)):''}</span>`})});
+  visTasks().forEach(t=>{if(t.status==='cancelled')return;const mine=mgr||assignees(t).includes(ME.id)||(t.crew||[]).includes(ME.id);if(!mine)return;
+    if(t.type==='shoot'&&isActive(t)&&by[t.shootDate])by[t.shootDate].push({o:'0'+(t.shootStart||''),h:`<span class="wi sh" data-a="openTask" data-id="${t.id}">📷 ${esc(h12(t.shootStart||''))} ${esc(cname(t.clientId))} shoot</span>`});
+    else if(t.type!=='shoot'&&isActive(t)&&!stageOf(t).final&&t.dueDate&&by[t.dueDate])by[t.dueDate].push({o:'2',h:`<span class="wi du" data-a="openTask" data-id="${t.id}">🏁 ${esc(t.title)} · ${esc(cname(t.clientId))}</span>`})});
+  members().forEach(p=>{if(!p.birthday)return;D.forEach(d=>{if(d.slice(5)===p.birthday)by[d].push({o:'3',h:`<span class="wi bd">🎂 ${esc(p.name)}</span>`})})});
+  return `<div class="row" style="margin:0 0 8px"><h2 class="sp" style="margin:0">This week at a glance</h2><span class="small muted">Shoots · meetings · final due dates${mgr?'':' (yours)'}</span></div><div class="wkstrip">${D.map(d=>{const L=by[d].sort((a,b)=>a.o.localeCompare(b.o));const dd=pd(d);return `<div class="wkday ${d===T?'today':''} ${dd.getDay()===5?'fri':''}"><div class="wdh"><b>${dd.getDate()}</b><span>${d===T?'Today':dd.toLocaleDateString('en-GB',{weekday:'short'})}</span></div>${L.slice(0,5).map(x=>x.h).join('')}${L.length>5?`<span class="wn">+${L.length-5} more</span>`:''}${L.length?'':`<span class="wn">${dd.getDay()===5?'Day off':'Nothing booked'}</span>`}</div>`}).join('')}</div>`}
 /* ---------- CLIENTS ---------- */
 const pausedFromM=c=>c&&c.status==='paused'?(c.pausedFrom||curMonth()):null;
 function monthTargets(cid,m){const c=S.clients[cid]||{};{const pf=pausedFromM(c);if(pf&&m>=pf)return {o:{},p:S.plans[cid+'_'+m.replace('-','')]||{},paused:true}}const p=S.plans[cid+'_'+m.replace('-','')]||{};const base=p.targets||c.deliverables||{};const ro=p.rollover||{};
@@ -2067,11 +2096,11 @@ function fFee(c){const M=curMonth();const b=effBill(c.id);if(billOn(b,M)){const 
   const inv=fInvs().filter(i=>i.clientId===c.id&&i.status==='issued').map(i=>({m:(i.month||i.date||'').slice(0,7),a:(i.items||[]).filter(x=>F_REC(x.desc||x.name)).reduce((n,x)=>n+lTot(x),0)})).filter(x=>x.a>0).sort((a,b)=>b.m.localeCompare(a.m))[0];
   return inv?{fee:inv.a,src:'last invoice'}:{fee:0,src:'none'}}
 /* ===== Finance charts (Command Center style) ===== */
-function lineChart(labels,vals,col,h){h=h||150;const W=Math.max(320,labels.length*48),P=18;const mx=Math.max(0,...vals),mn=Math.min(0,...vals),rg=(mx-mn)||1;const X=i=>P+i*(W-2*P)/Math.max(1,vals.length-1),Y=v=>8+(mx-v)/rg*(h-28);
+function lineChart(labels,vals,col,h,fmt){h=h||150;fmt=fmt||(v=>(v<0?'−':'')+'EGP '+EGP(Math.round(Math.abs(v))));const W=Math.max(320,labels.length*48),P=18;const mx=Math.max(0,...vals),mn=Math.min(0,...vals),rg=(mx-mn)||1;const X=i=>P+i*(W-2*P)/Math.max(1,vals.length-1),Y=v=>8+(mx-v)/rg*(h-28);
   const pts=vals.map((v,i)=>[X(i),Y(v)]);const z=Y(0);
   return `<svg viewBox="0 0 ${W} ${h}" style="width:100%;height:${h}px;display:block;margin-top:14px"><line x1="${P}" x2="${W-P}" y1="${z}" y2="${z}" stroke="#D9D4CC" stroke-dasharray="4 4"/>
    <polyline points="${pts.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${col||'#2a78d6'}" stroke-width="2.5" stroke-linejoin="round"/>
-   ${pts.map((p,i)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="${vals[i]<0?'#d03b3b':'#1baf7a'}" ${tipA(fmtM(labels[i])+': '+(vals[i]<0?'−':'')+'EGP '+EGP(Math.round(Math.abs(vals[i]))))}><title>${fmtM(labels[i])}: ${vals[i]<0?'−':''}EGP ${EGP(Math.round(Math.abs(vals[i])))}</title></circle>`).join('')}
+   ${pts.map((p,i)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="${vals[i]<0?'#d03b3b':'#1baf7a'}" ${tipA(fmtM(labels[i])+': '+fmt(vals[i]))}><title>${fmtM(labels[i])}: ${fmt(vals[i])}</title></circle>`).join('')}
    ${labels.map((m,i)=>`<text x="${X(i).toFixed(1)}" y="${h-4}" font-size="11" text-anchor="middle" fill="#A7A09A">${fmtM(m).slice(0,3)}</text>`).join('')}</svg>`}
 function finCharts(){const M=curMonth();const ms=Array.from({length:12},(_,i)=>addMonth(M,i-11)).filter(m=>m>=fStart().slice(0,7));const L=ms.length?ms:[M];const P=L.map(plRow);const g=m=>P.find(x=>x.m===m)||{};
   const E=v=>'EGP '+EGP(Math.round(v||0));const card=(t,sub,body)=>`<div class="card"><b>${t}</b>${sub?`<div class="tiny muted">${sub}</div>`:''}${body}</div>`;const lg=L2=>`<div class="row tiny muted" style="gap:14px;margin-top:8px">${L2.map(([l,c])=>`<span><i style="display:inline-block;width:10px;height:10px;background:${c};border-radius:3px"></i> ${l}</span>`).join('')}</div>`;
@@ -3311,16 +3340,16 @@ function rpAll({m}){const R_=U.rp;const T0=today(),Y=addDays(T0,-1),nm=addMonth(
    <div class="card tw" style="overflow-x:auto"><table><thead><tr>${H.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.filter(x=>lens!=='mb'||x.fox||x.m7).map(x=>`<tr class="click" data-a="openClient" data-id="${x.c.id}">${B(x).map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${H.length}" class="muted small">No clients.</td></tr>`}</tbody></table></div>
    <div class="tiny muted" style="margin-top:8px">${lens==='mb'?'7 days = the last 7 full days. ▲▼ compare with the 7 days before. Cost of ads = ad spend ÷ store net sales.':'Delivered turns red when it is behind how much of the month has passed.'}</div>`}
 function vReports(){
-  const R_=U.rp||(U.rp={tab:'all',mode:'month',type:'reel',client:''});const m=U.repMonth||curMonth();
+  const R_=U.rp||(U.rp={tab:'insights',mode:'month',type:'reel',client:''});const m=U.repMonth||curMonth();
   let A,B,label;if(R_.mode==='custom'&&R_.from&&R_.to){A=dayStart(R_.from);B=dayStart(R_.to)+864e5-1;label=fmtD(R_.from)+' – '+fmtD(R_.to)}else{A=dayStart(m+'-01');B=dayStart(addMonth(m,1)+'-01')-1;label=fmtM(m)}
   const span=B-A,PA=A-span-1,PB=A-1;
-  const tabs=[['all','🗂 All clients'],['overview','Overview'],['pipeline','Pipeline'],['team','Team'],['clients','Clients'],['bottlenecks','Bottlenecks'],['shoots','Shoots'],['ads','🦊 Media buying']];
-  const RGR=[['🏢 Agency',['all','overview','clients']],['🎬 Production',['pipeline','bottlenecks','shoots']],['👥 Team',['team']],['🦊 Media buying',['ads']]];const rg=RGR.find(x=>x[1].includes(R_.tab))||RGR[0];const tlab=Object.fromEntries(tabs);
+  const tabs=[['insights','📈 Insights'],['all','🗂 All clients'],['overview','Overview'],['pipeline','Pipeline'],['team','Team'],['clients','Clients'],['bottlenecks','Bottlenecks'],['shoots','Shoots'],['ads','🦊 Media buying']];
+  const RGR=[['🏢 Agency',['insights','all','overview','clients']],['🎬 Production',['pipeline','bottlenecks','shoots']],['👥 Team',['team']],['🦊 Media buying',['ads']]];const rg=RGR.find(x=>x[1].includes(R_.tab))||RGR[0];const tlab=Object.fromEntries(tabs);
   const subRow=rg[1].length>1?`<div class="row" style="gap:6px;margin:-4px 0 16px;flex-wrap:wrap">${rg[1].map(k=>`<button class="btn sm ${R_.tab===k?'pri':'ghost'}" data-a="rpTab" data-v="${k}">${tlab[k]}</button>`).join('')}</div>`:'';
   const head=`<div class="row" style="margin-bottom:14px;gap:8px"><div class="seg" style="flex-wrap:wrap">${RGR.map(x=>`<button class="${x===rg?'on':''}" data-a="rpTab" data-v="${x[1][0]}">${x[0]}</button>`).join('')}</div><span class="sp"></span>
    ${R_.tab==='pipeline'?'':`<div class="seg"><button class="${R_.mode!=='custom'?'on':''}" data-a="rpMode" data-v="month">Month</button><button class="${R_.mode==='custom'?'on':''}" data-a="rpMode" data-v="custom">Custom</button></div>
    ${R_.mode==='custom'?`<input type="date" style="width:auto" value="${esc(R_.from||'')}" data-ch="rpFrom"><span class="muted">→</span><input type="date" style="width:auto" value="${esc(R_.to||'')}" data-ch="rpTo">`:`<button class="btn sm" data-a="repMonth" data-v="-1">‹</button><b>${fmtM(m)}</b><button class="btn sm" data-a="repMonth" data-v="1">›</button>`}`}</div>`;
-  const fn={all:rpAll,overview:rpOverview,pipeline:rpPipeline,team:rpTeam,clients:rpClients,bottlenecks:rpBottle,shoots:rpShoots,ads:rpAds}[R_.tab]||rpOverview;
+  const fn={insights:rpInsights,all:rpAll,overview:rpOverview,pipeline:rpPipeline,team:rpTeam,clients:rpClients,bottlenecks:rpBottle,shoots:rpShoots,ads:rpAds}[R_.tab]||rpOverview;
   return head+subRow+fn({A,B,PA,PB,m,label,R:R_})}
 const rpQ=t=>Number(t.quantity)||1;
 const rpTasks=()=>{const v=visClientIds();return Object.values(S.tasks).filter(t=>t.type!=='shoot'&&(!t.clientId||v.has(t.clientId)||ME.admin)&&!pausedC(t.clientId))};
@@ -3341,6 +3370,49 @@ const delta=(c,p,good=1)=>{if(p==null||c==null||!p)return '';const d=(c-p)/Math.
 const statBox=(n,l,extra='',bad)=>`<div class="card stat ${bad?'alert':''}"><div class="n">${n}${extra}</div><div class="l">${l}</div></div>`;
 
 /* Overview */
+/* ===== Reports → Insights: charts + plain-language takeaways ===== */
+function rpInsights({A,B,PA,PB,m,label}){const M=curMonth();const ms=Array.from({length:6},(_,i)=>addMonth(m||M,i-5));const mA=x=>dayStart(x+'-01'),mB=x=>dayStart(addMonth(x,1)+'-01')-1;
+  const card=(t,sub,body)=>`<div class="card"><b>${t}</b>${sub?`<div class="tiny muted">${sub}</div>`:''}${body}</div>`;
+  const cur=rpDelivered(A,B),prv=rpDelivered(PA,PB);const items=cur.reduce((n,t)=>n+rpQ(t),0),itemsP=prv.reduce((n,t)=>n+rpQ(t),0);const ot=rpOnTime(cur),otP=rpOnTime(prv);
+  const all=rpTasks();const open=all.filter(t=>isActive(t)&&!stageOf(t).final);const stuck=open.filter(isStuck),over=open.filter(isOver);
+  // 1) delivered per month by type
+  const DM={};ms.forEach(x=>DM[x]=rpDelivered(mA(x),mB(x)));const types=['reel','post','story','ugc','adcreative','identity','website'].filter(k=>ms.some(x=>DM[x].some(t=>t.type===k))).slice(0,4);const TC={reel:'#eb6834',post:'#2a78d6',story:'#e87ba4',ugc:'#6250d6',adcreative:'#1baf7a',identity:'#eda100',website:'#42C3D7'};
+  const c1=types.length?colChart(ms,types.map(k=>({n:WF[k]?.unit||k,c:TC[k]||'#999',get:x=>DM[x].filter(t=>t.type===k).reduce((n,t)=>n+rpQ(t),0)})),'n'):'<div class="small muted" style="margin-top:12px">Nothing delivered yet in this range.</div>';
+  // 2) on-time per month
+  const OT=ms.map(x=>rpOnTime(DM[x]));const c2=OT.some(v=>v!=null)?lineChart(ms,OT.map(v=>v==null?0:v),'#1baf7a',150,v=>Math.round(v)+'%'):'<div class="small muted" style="margin-top:12px">Not enough finished tasks with due dates yet.</div>';
+  // 3) client delivery vs package (this month)
+  const cs=visClients().filter(actC).map(c=>({c,d:delivery(c.id,m||M)})).filter(x=>x.d.tgt).map(x=>({...x,p:Math.round(x.d.dn/x.d.tgt*100)})).sort((a,b)=>a.p-b.p);
+  const el=Math.min(1,Number(today().slice(8))/dim(...(m||M).split('-').map(Number)));
+  const c3=cs.length?`<div style="margin-top:12px">${hbar(cs.slice(0,10).map(x=>({l:x.c.name,v:x.p,c:x.p/100<el-0.3?'#d03b3b':x.p/100<el-0.1?'#eda100':'#1baf7a',r:x.d.dn+' / '+x.d.tgt+' · '+x.p+'%',tip:x.c.name+': '+x.p+'% delivered, '+Math.round(el*100)+'% of the month gone'})),100)}</div><div class="tiny muted">Green = on pace · orange = a bit behind · red = well behind (vs ${Math.round(el*100)}% of the month gone)</div>`:'<div class="small muted" style="margin-top:12px">No package targets set.</div>';
+  // 4) where work piles up now
+  const byS={};open.forEach(t=>{const k=stageOf(t).n||'—';byS[k]=byS[k]||{n:0,st:0};byS[k].n++;if(isStuck(t)||isOver(t))byS[k].st++});const SL=Object.entries(byS).sort((a,b)=>b[1].n-a[1].n).slice(0,8);
+  const c4=SL.length?`<div style="margin-top:12px">${hbar(SL.map(([l,x])=>({l,v:x.n,c:x.st?'#eb6834':'#2a78d6',r:x.n+(x.st?' · '+x.st+' stuck/late':''),tip:l+': '+x.n+' open'})))}</div>`:'<div class="small muted" style="margin-top:12px">Nothing open.</div>';
+  // 5) team: output this period + open now
+  const ppl=members().filter(p=>(p.roles||[]).length).map(p=>({p,s:rpPersonStats(p.id,A,B)}));const mxI=Math.max(1,...ppl.map(x=>x.s.items));
+  const c5=`<div style="margin-top:12px">${ppl.slice().sort((a,b)=>b.s.items-a.s.items).slice(0,10).map(x=>`<div style="margin-bottom:10px"><div class="row small" style="margin-bottom:4px;flex-wrap:nowrap;gap:8px">${av(x.p.id,20)}<span class="sp">${esc(x.p.name)}</span><b>${x.s.items}</b><span class="tiny muted" style="width:120px;text-align:right">${x.s.onTime==null?'':x.s.onTime+'% on time'}${x.s.open?' · '+x.s.open+' open':''}</span></div><div style="height:9px;background:var(--soft);border-radius:9px;overflow:hidden"><div style="width:${Math.max(x.s.items?3:0,x.s.items/mxI*100)}%;height:100%;background:${x.s.onTime!=null&&x.s.onTime<60?'#eda100':'#2a78d6'};border-radius:9px"></div></div></div>`).join('')}</div>`;
+  // 6) revisions per month
+  const hs=(a,b,k)=>all.reduce((n,t)=>n+(t.history||[]).filter(h=>inR(h.t,a,b)&&k.includes(h.kind)).length,0);
+  const c6=colChart(ms,[{n:'Client revisions',c:'#eb6834',get:x=>hs(mA(x),mB(x),['rev','extra'])},{n:'Sent back internally',c:'#eda100',get:x=>hs(mA(x),mB(x),['reject'])},{n:'Client rejections',c:'#d03b3b',get:x=>hs(mA(x),mB(x),['rejectx'])}],'n');
+  // takeaways
+  const K=[];const pct=(a,b)=>b?Math.round((a-b)/b*100):null;
+  if(itemsP){const d=pct(items,itemsP);K.push([d>=0?'📈':'📉',`<b>${items}</b> items delivered in ${esc(label)}, ${d>=0?'up':'down'} ${Math.abs(d)}% from the period before (${itemsP}).`])}else K.push(['📦',`<b>${items}</b> items delivered in ${esc(label)}.`]);
+  if(ot!=null)K.push([ot>=80?'✅':ot>=60?'🟡':'🔴',`<b>${ot}%</b> delivered on time${otP!=null?` (was ${otP}%)`:''}.${ot<80?' Aim for 80%+.':''}`]);
+  if(SL.length){const w=Object.entries(byS).sort((a,b)=>b[1].st-a[1].st||b[1].n-a[1].n)[0];K.push(['🧱',`Most work is waiting at <b>${esc(w[0])}</b> (${w[1].n} open${w[1].st?`, ${w[1].st} stuck or late`:''}).`])}
+  const behind=cs.filter(x=>x.p/100<el-0.3);if(behind.length)K.push(['⚠️',`<b>${behind.length}</b> client${behind.length>1?'s are':' is'} well behind on delivery: ${behind.slice(0,4).map(x=>esc(x.c.name)+' ('+x.p+'%)').join(', ')}.`]);
+  const best=ppl.filter(x=>x.s.items>0&&x.s.onTime!=null).sort((a,b)=>b.s.onTime-a.s.onTime||b.s.items-a.s.items)[0];if(best)K.push(['🏆',`Most reliable this period: <b>${esc(best.p.name)}</b> · ${best.s.onTime}% on time, ${best.s.items} items.`]);
+  const busy=ppl.slice().sort((a,b)=>b.s.open-a.s.open)[0];if(busy&&busy.s.open>=6)K.push(['🧍',`<b>${esc(busy.p.name)}</b> has the most open work (${busy.s.open}). Check if something can move to someone else.`]);
+  if(stuck.length||over.length)K.push(['⏳',`Right now: <b>${stuck.length}</b> stuck and <b>${over.length}</b> overdue tasks across the agency.`]);
+  const lateReels=all.filter(isSplit).reduce((n,t)=>n+reelsOf(t).filter(reelLate).length,0);if(lateReels)K.push(['⏰',`<b>${lateReels}</b> reel step${lateReels>1?'s are':' is'} past the deadline.`]);
+  return `<div class="card" style="margin-bottom:16px;border-color:#F3D3B6;background:linear-gradient(180deg,#FFF8F1,#fff)"><h2 style="margin-bottom:6px">💡 What the numbers say</h2>${K.map(([i,h])=>`<div class="row small" style="flex-wrap:nowrap;padding:7px 0;border-bottom:1px solid var(--soft)"><span style="width:24px">${i}</span><span class="sp">${h}</span></div>`).join('')}</div>
+   <div class="grid g4" style="margin-bottom:16px">${statBox(items,'Items delivered',delta(items,itemsP))}${statBox(ot==null?'—':ot+'%','On time',delta(ot,otP))}${statBox(open.length,'Open now','',false)}${statBox(stuck.length+over.length,'Stuck or overdue','',stuck.length+over.length>0)}</div>
+   <div class="grid g2" style="align-items:start">
+    ${card('Delivered per month','By type · last 6 months · hover a bar for the number',c1)}
+    ${card('On time, month by month','Share of finished tasks delivered by their due date',c2)}
+    ${card('Each client vs their package · '+fmtM(m||M),'Lowest first, so problems are at the top',c3)}
+    ${card('Where work is waiting now','Open tasks by stage · orange = something stuck or late there',c4)}
+    ${card('Team output · '+esc(label),'Items delivered per person, with on-time rate and open work',c5)}
+    ${card('Revisions & send-backs','Fewer is better · last 6 months',c6)}
+   </div>`}
 function rpOverview({A,B,PA,PB,m,label}){const cur=rpDelivered(A,B),prv=rpDelivered(PA,PB);const all=rpTasks();
   const hs=(a,b,k)=>all.reduce((n,t)=>n+(t.history||[]).filter(h=>inR(h.t,a,b)&&k.includes(h.kind)).length,0);
   const items=cur.reduce((n,t)=>n+rpQ(t),0),itemsP=prv.reduce((n,t)=>n+rpQ(t),0);const ot=rpOnTime(cur),otP=rpOnTime(prv);
@@ -3566,12 +3638,13 @@ function reelTrackHtml(ts){const sp=ts.filter(t=>isSplit(t)&&t.status!=='cancell
    </tbody></table></div></div>`}
 
 function shootReels(sh){return linkedItems(sh).filter(isSplit).flatMap(t=>reelsOf(t).filter(r=>r.shootId===sh.id).map(r=>({t,r})))}
+const bidiLines=t=>String(t==null?'':t).split('\n').map(l=>`<div dir="auto">${l.trim()?esc(l):'&nbsp;'}</div>`).join('');
 function rlPdfList(title,client,list){const OR='#F47B20';
   const pg=(b)=>`<div class="reppg" style="background:#231F20;color:#fff;border-radius:16px;padding:26px 28px;margin-bottom:14px;font-family:Poppins,sans-serif"><div class="row" style="margin-bottom:14px"><img src="${SL_LOGO_W||SL_LOGO}" style="height:26px"><span class="sp"></span><span style="font-size:11px;letter-spacing:.2em;color:${OR};font-weight:600">REEL SCRIPTS</span></div>${b}</div>`;
   const cover=pg(`<div style="font-size:30px;font-weight:700;line-height:1.15">${esc(client)}</div><div style="font-size:18px;color:#BDB7B2;margin:4px 0 18px">${esc(title)} · ${list.length} reels</div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">${list.map(({r})=>`<div style="background:#2F2A2B;border-radius:10px;padding:8px 12px;font-size:12.5px"><b>Reel ${r.n}</b>${r.idea||r.rtype?' · '+esc(r.idea||r.rtype):''}</div>`).join('')}</div>`);
   const pages=list.map(({r})=>pg(`<div style="font-size:24px;font-weight:700">Reel ${r.n}${r.idea?`: ${esc(r.idea)}`:''}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px">${[r.rtype&&'🎞 '+r.rtype,r.who&&'👤 '+r.who,r.loc&&'📍 '+r.loc].filter(Boolean).map(x=>`<span style="background:#2F2A2B;border-radius:999px;padding:4px 12px;font-size:12px">${esc(x)}</span>`).join('')}</div>
-    <div style="font-size:11px;letter-spacing:.15em;color:${OR};font-weight:600;margin-bottom:6px">SCRIPT</div><div style="font-size:14px;line-height:1.65;white-space:pre-wrap;color:#F4EFE6;background:#2A2526;border-radius:12px;padding:14px 16px">${esc(r.script||'Script coming soon.')}</div>
+    <div style="font-size:11px;letter-spacing:.15em;color:${OR};font-weight:600;margin-bottom:6px">SCRIPT</div><div style="font-size:14px;line-height:1.65;color:#F4EFE6;background:#2A2526;border-radius:12px;padding:14px 16px" class="bidi">${bidiLines(r.script||'Script coming soon.')}</div>
     ${(r.refs||[]).length?`<div style="font-size:11px;letter-spacing:.15em;color:${OR};font-weight:600;margin:16px 0 6px">REFERENCES</div>${r.refs.map(u=>`<div style="font-size:12.5px;color:#8FD3FF;word-break:break-all;margin-bottom:4px">${esc(u)}</div>`).join('')}`:''}`));
   openModal(`<h2>📄 Scripts · ${esc(client)}</h2><div class="row" style="gap:8px;margin-bottom:12px"><button class="btn pri" data-t="${esc(client+' · '+title+' · scripts')}" onclick="gtPdf(this.dataset.t)">⬇ Make PDF</button><span class="small muted">A cover with the list of reels, then one page per reel. The internal brief is not included.</span></div><div style="max-width:760px">${cover}${pages.join('')}</div>`)}
 function renderDrawer(){
@@ -3953,9 +4026,80 @@ function privLoad(){if(!DB||!UID)return;if(LZ()&&OWNER){privLight();if(PH_VIEWS.
 const pid_=()=>nid('p');
 const canLeads=()=>!!ME&&(isOwnerMe()||has(ME,'sales'));
 const leadsL=()=>{const d=(S.settings||{}).leads;if(d&&d.items)return d.items;return isOwnerMe()?pItems('leads'):[]};
-async function leadsSave(items){try{const prev=new Map(leadsL().map(l=>[l.id,l]));const now=Date.now();items=items.map(l=>{const p=prev.get(l.id);if(!p)return {...l,at:l.at||now,by:l.by||(ME&&ME.id)||'',stageAt:now,touchedAt:now};if(JSON.stringify({...p,touchedAt:0,stageAt:0})===JSON.stringify({...l,touchedAt:0,stageAt:0}))return l;return {...l,stageAt:p.stage!==l.stage?now:(l.stageAt||p.stageAt||0),touchedAt:now}})}catch(e){}const r=await put('settings','leads',{items,mig:1});if(r!==false&&isOwnerMe())privSave('leads',items);return r}
+async function leadsSave(items){try{const prev=new Map(leadsL().map(l=>[l.id,l]));const now=Date.now();items=items.map(l=>{const p=prev.get(l.id);if(!p)return {...l,at:l.at||now,by:l.by||(ME&&ME.id)||'',stageAt:now,touchedAt:now,hist:{...(l.hist||{}),[l.stage]:(l.hist||{})[l.stage]||now}};if(JSON.stringify({...p,touchedAt:0,stageAt:0})===JSON.stringify({...l,touchedAt:0,stageAt:0}))return l;return {...l,stageAt:p.stage!==l.stage?now:(l.stageAt||p.stageAt||0),touchedAt:now,hist:p.stage!==l.stage?{...(p.hist||{}),...(l.hist||{}),[l.stage]:((p.hist||{})[l.stage])||now}:(l.hist||p.hist)}})}catch(e){}const r=await put('settings','leads',{items,mig:1});if(r!==false&&isOwnerMe())privSave('leads',items);return r}
 let leadsMig=false;function leadsMigrate(){if(leadsMig||MODE==='demo'||!isOwnerMe()||!PRIV_LOADED||!LOADED.has('settings'))return;if((S.settings||{}).leads)return;const L=pItems('leads');if(!L.length)return;leadsMig=true;put('settings','leads',{items:L,mig:1})}
 
+/* ===== Sales report (owner + Sales only) ===== */
+const LOSTR=['Price too high','Chose another agency','No budget right now','Stopped replying','Not a good fit','Bad timing','Quotation rejected'];
+const lostKey=r=>{r=String(r||'').trim();if(!r)return 'No reason written';const h=LOSTR.find(k=>k.toLowerCase()===r.toLowerCase());if(h)return h;const t=r.toLowerCase();if(/price|expens|cost|غالي|سعر/.test(t))return 'Price too high';if(/budget|ميزاني/.test(t))return 'No budget right now';if(/agency|competitor|another|other company|وكال/.test(t))return 'Chose another agency';if(/repl|ghost|respond|رد/.test(t))return 'Stopped replying';if(/time|later|بعدين|وقت/.test(t))return 'Bad timing';return r.length>28?r.slice(0,26)+'…':r};
+const leadReached=(x,k)=>{const h=x.hist||{};const ord=['lead','meeting','proposal','won'];if(h[k])return true;const i=ord.indexOf(x.stage),j=ord.indexOf(k);if(i>=j&&i>=0)return true;if(k==='meeting'&&leadMeets(x.id).length)return true;if(k==='proposal'&&x.stage==='lost'&&/quotation/i.test(x.lostReason||''))return true;return false};
+function vSalesReport(){const L=leadsL();const T=today(),M=curMonth();const DAY=864e5;
+  const per=U.slPer||'m';const PER={m:['This month',0],l:['Last month',-1],q:['Last 3 months',3],h:['Last 6 months',6],y:['Last 12 months',12],a:['All time',99]};
+  let A,B;if(per==='m'){A=dayStart(M+'-01');B=Date.now()}else if(per==='l'){A=dayStart(addMonth(M,-1)+'-01');B=dayStart(M+'-01')-1}else if(per==='a'){A=0;B=Date.now()}else{A=dayStart(addMonth(M,-(PER[per][1]-1))+'-01');B=Date.now()}
+  const inR=t=>t&&t>=A&&t<=B;const pA=per==='a'?null:A-(B-A),pB=per==='a'?null:A-1;const inP=t=>pA!=null&&t&&t>=pA&&t<=pB;
+  const nw=L.filter(x=>inR(x.at)),won=L.filter(x=>x.stage==='won'&&inR(x.closedAt)),lost=L.filter(x=>x.stage==='lost'&&inR(x.closedAt));
+  const nwP=L.filter(x=>inP(x.at)),wonP=L.filter(x=>x.stage==='won'&&inP(x.closedAt)),lostP=L.filter(x=>x.stage==='lost'&&inP(x.closedAt));
+  const cr=(w,l)=>w+l?Math.round(w/(w+l)*100):null;const conv=cr(won.length,lost.length),convP=cr(wonP.length,lostP.length);
+  const val=a=>a.reduce((n,x)=>n+(Number(x.value)||0),0);
+  const open=L.filter(x=>['lead','meeting','proposal'].includes(x.stage));
+  const days=won.filter(x=>x.at&&x.closedAt).map(x=>Math.max(0,Math.round((x.closedAt-x.at)/DAY)));const avgD=days.length?Math.round(days.reduce((a,b)=>a+b,0)/days.length):null;
+  const overdue=open.filter(x=>x.nextDate&&x.nextDate<T).sort((a,b)=>a.nextDate.localeCompare(b.nextDate));const dueT=open.filter(x=>x.nextDate===T);
+  const noNext=open.filter(x=>!x.nextDate);const stuck=open.filter(x=>(x.stageAt||x.at||0)&&Date.now()-(x.stageAt||x.at)>14*DAY);
+  const card=(t,sub,body)=>`<div class="card"><b>${t}</b>${sub?`<div class="tiny muted">${sub}</div>`:''}${body}</div>`;
+  const nod=m=>`<div class="small muted" style="margin-top:12px">${m}</div>`;
+  // takeaways (computed only from real data)
+  const tk=[];if(!L.length)tk.push('No leads yet. Add your first lead from the Leads tab and this report fills itself.');
+  if(nw.length)tk.push(`${nw.length} new lead${nw.length>1?'s':''} came in (${PER[per][0].toLowerCase()})${nwP.length?`, ${nw.length>=nwP.length?'up':'down'} from ${nwP.length} the period before`:''}.`);
+  if(conv!=null)tk.push(`You closed ${won.length+lost.length} lead${won.length+lost.length>1?'s':''}: ${won.length} won, ${lost.length} lost. That is a ${conv}% win rate${convP!=null?` (was ${convP}%)`:''}.`);
+  if(avgD!=null)tk.push(`Won deals took ${avgD} day${avgD===1?'':'s'} on average from first contact to yes.`);
+  const lr={};lost.forEach(x=>{const k=lostKey(x.lostReason);lr[k]=(lr[k]||0)+1});const topL=Object.entries(lr).sort((a,b)=>b[1]-a[1])[0];if(topL&&lost.length>1)tk.push(`Top reason you lose deals: "${topL[0]}" (${topL[1]} of ${lost.length}).`);
+  const bySrc={};L.filter(x=>inR(x.at)||inR(x.closedAt)).forEach(x=>{const k=x.source||'Other';bySrc[k]=bySrc[k]||{n:0,w:0,l:0,v:0};if(inR(x.at))bySrc[k].n++;if(x.stage==='won'&&inR(x.closedAt)){bySrc[k].w++;bySrc[k].v+=Number(x.value)||0}if(x.stage==='lost'&&inR(x.closedAt))bySrc[k].l++});
+  const bestS=Object.entries(bySrc).filter(([k,v])=>v.w+v.l>=2).map(([k,v])=>[k,Math.round(v.w/(v.w+v.l)*100)]).sort((a,b)=>b[1]-a[1])[0];if(bestS)tk.push(`Best converting source: ${bestS[0]} (${bestS[1]}% of closed leads won).`);
+  if(overdue.length)tk.push(`${overdue.length} follow-up${overdue.length>1?'s are':' is'} late. Late follow-ups are the easiest deals to lose. Start with the list below.`);
+  if(noNext.length)tk.push(`${noNext.length} open lead${noNext.length>1?'s have':' has'} no next step date. Give every lead a next step.`);
+  // stat boxes
+  const boxes=`<div class="grid g4" style="margin-bottom:16px">${statBox(nw.length,'New leads',delta(nw.length,nwP.length))}${statBox(won.length,'Won',delta(won.length,wonP.length))}${statBox(lost.length,'Lost',delta(lost.length,lostP.length,-1))}${statBox(conv==null?'—':conv+'%','Win rate (won ÷ closed)',convP!=null&&conv!=null?delta(conv,convP):'')}</div>
+   <div class="grid g4" style="margin-bottom:16px">${statBox('EGP '+fmtN(val(won)),'Won value / month')}${statBox('EGP '+fmtN(val(open)),'Open pipeline / month')}${statBox(avgD==null?'—':avgD+' d','Avg. days to win')}${statBox(overdue.length,'Late follow-ups','',overdue.length>0)}</div>`;
+  // funnel (leads that came in during the period)
+  const F=[['Leads in',nw.length,'#2a78d6'],['Had a meeting',nw.filter(x=>leadReached(x,'meeting')).length,'#42C3D7'],['Got a proposal',nw.filter(x=>leadReached(x,'proposal')).length,'#eda100'],['Won',nw.filter(x=>x.stage==='won').length,'#1baf7a']];
+  const fun=nw.length?`<div style="margin-top:14px">${F.map(([l,n,c],i)=>{const p=Math.round(n/F[0][1]*100);const st=i?Math.round(n/Math.max(1,F[i-1][1])*100):100;return `<div style="margin-bottom:12px"><div class="row small" style="margin-bottom:4px"><span class="sp"><b>${l}</b>${i?` <span class="tiny muted">· ${st}% of the step before</span>`:''}</span><b>${n}</b> <span class="tiny muted" style="min-width:38px;text-align:right">${p}%</span></div><div style="height:22px;background:var(--soft);border-radius:8px;overflow:hidden"><div style="width:${Math.max(n?4:0,p)}%;height:100%;background:${c};border-radius:8px"></div></div></div>`}).join('')}<div class="tiny muted">${nw.filter(x=>x.stage==='lost').length} of these were lost · ${nw.filter(x=>['lead','meeting','proposal'].includes(x.stage)).length} still open</div></div>`:nod('No new leads in this period.');
+  // monthly trend
+  const ms=Array.from({length:6},(_,i)=>addMonth(per==='l'?addMonth(M,-1):M,i-5));const inM=(t,x)=>t&&ymd(new Date(t)).slice(0,7)===x;
+  const trend=L.length?colChart(ms,[{n:'New leads',c:'#2a78d6',get:x=>L.filter(l=>inM(l.at,x)).length},{n:'Won',c:'#1baf7a',get:x=>L.filter(l=>l.stage==='won'&&inM(l.closedAt,x)).length},{n:'Lost',c:'#d03b3b',get:x=>L.filter(l=>l.stage==='lost'&&inM(l.closedAt,x)).length}],'n'):nod('No leads yet.');
+  const CRm=ms.map(x=>cr(L.filter(l=>l.stage==='won'&&inM(l.closedAt,x)).length,L.filter(l=>l.stage==='lost'&&inM(l.closedAt,x)).length));
+  const crc=CRm.some(v=>v!=null)?lineChart(ms,CRm.map(v=>v==null?0:v),'#1baf7a',150,v=>Math.round(v)+'%'):nod('Not enough closed leads yet.');
+  // sources
+  const SR=Object.entries(bySrc).sort((a,b)=>b[1].n-a[1].n);
+  const src=SR.length?`<div style="margin-top:12px">${hbar(SR.map(([k,v],i)=>({l:k,v:v.n,c:CPAL[i%CPAL.length],r:`${v.n} in · ${v.w} won${v.w+v.l?' · '+Math.round(v.w/(v.w+v.l)*100)+'%':''}`,tip:`${k}: ${v.n} new, ${v.w} won, ${v.l} lost`})))}</div>`:nod('No leads in this period.');
+  // lost reasons
+  const LR=Object.entries(lr).sort((a,b)=>b[1]-a[1]);const lrs=LR.length?`<div style="margin-top:12px">${hbar(LR.map(([k,n])=>({l:k,v:n,c:'#d03b3b',r:n+' · '+Math.round(n/lost.length*100)+'%'})))}</div>`:nod('No lost leads in this period 🎉');
+  // by salesperson (who added the lead)
+  const bp={};L.forEach(x=>{const k=x.by||'—';bp[k]=bp[k]||{n:0,w:0,l:0,v:0,o:0,late:0};if(inR(x.at))bp[k].n++;if(x.stage==='won'&&inR(x.closedAt)){bp[k].w++;bp[k].v+=Number(x.value)||0}if(x.stage==='lost'&&inR(x.closedAt))bp[k].l++;if(['lead','meeting','proposal'].includes(x.stage)){bp[k].o++;if(x.nextDate&&x.nextDate<T)bp[k].late++}});
+  const BP=Object.entries(bp).filter(([k,v])=>v.n||v.w||v.l||v.o).sort((a,b)=>b[1].w-a[1].w||b[1].n-a[1].n);
+  const team=BP.length?`<div style="overflow-x:auto;margin-top:10px"><table class="itab"><thead><tr><th>Person</th><th>New leads</th><th>Won</th><th>Lost</th><th>Win rate</th><th>Won value</th><th>Open</th><th>Late follow-ups</th></tr></thead><tbody>${BP.map(([k,v])=>`<tr><td><b>${esc(k==='—'?'Not recorded':mname(k))}</b></td><td>${v.n}</td><td style="color:var(--green);font-weight:600">${v.w}</td><td>${v.l}</td><td>${v.w+v.l?Math.round(v.w/(v.w+v.l)*100)+'%':'—'}</td><td>EGP ${fmtN(v.v)}</td><td>${v.o}</td><td style="${v.late?'color:var(--red);font-weight:600':''}">${v.late}</td></tr>`).join('')}</tbody></table></div><div class="tiny muted" style="margin-top:6px">Counted by who added the lead.</div>`:nod('No activity yet.');
+  // pipeline by stage now
+  const PS=LST.slice(0,3).map(([k,l],i)=>({l,v:open.filter(x=>x.stage===k).length,c:['#2a78d6','#42C3D7','#eda100'][i]}));
+  const pipeC=open.length?`<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:10px">${svgDonut(PS,open.length,'open')}<div>${PS.map(p=>`<div class="small" style="margin-bottom:6px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${p.c};margin-right:6px"></span>${p.l}: <b>${p.v}</b> · EGP ${fmtN(val(open.filter(x=>LST.find(s=>s[1]===p.l)[0]===x.stage)))}</div>`).join('')}</div></div>`:nod('No open leads.');
+  // action lists
+  const row=(x,why,col)=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer;flex-wrap:nowrap" data-a="leadEdit" data-id="${x.id}"><div class="sp" style="min-width:0"><b>${esc(x.name)}</b> <span class="tiny muted">· ${esc((LST.find(s=>s[0]===x.stage)||[])[1]||'')}${x.by?' · '+esc(mname(x.by)):''}</span><div class="tiny muted">${esc(x.next||'')}</div></div><span class="tiny" style="color:${col||'var(--muted)'};font-weight:600;white-space:nowrap">${why}</span></div>`;
+  const acts=`<div class="grid g3">${card('⏰ Follow up now',overdue.length+dueT.length?`${overdue.length} late · ${dueT.length} today`:'',(overdue.length+dueT.length)?`<div style="margin-top:6px">${[...overdue,...dueT].slice(0,12).map(x=>row(x,x.nextDate===T?'Today':Math.round((dayStart(T)-dayStart(x.nextDate))/DAY)+'d late','var(--red)')).join('')}</div>`:nod('All follow-ups are on time ✓'))}
+    ${card('🧊 Going cold','Open leads with no stage change in 14+ days',stuck.length?`<div style="margin-top:6px">${stuck.slice(0,12).map(x=>row(x,Math.round((Date.now()-(x.stageAt||x.at))/DAY)+'d in stage','#c27a00')).join('')}</div>`:nod('Nothing going cold ✓'))}
+    ${card('❓ No next step','Every open lead needs a next step and a date',noNext.length?`<div style="margin-top:6px">${noNext.slice(0,12).map(x=>row(x,'Add next step')).join('')}</div>`:nod('Every open lead has a next step ✓'))}</div>`;
+  const perSel=`<div class="seg">${Object.entries(PER).map(([k,[l]])=>`<button class="${per===k?'on':''}" data-a="slPer" data-v="${k}">${l}</button>`).join('')}</div>`;
+  return `<div class="row" style="margin-bottom:14px;gap:10px;flex-wrap:wrap"><span class="sp muted small">🔒 Only you and Sales see this. Numbers come straight from the leads board.</span>${perSel}</div>
+   ${tk.length?`<div class="card" style="margin-bottom:16px;background:linear-gradient(135deg,#FFF7EF,#fff)"><b>💡 What the numbers say</b><ul style="margin:8px 0 0 18px;padding:0">${tk.map(t=>`<li class="small" style="margin-bottom:4px">${esc(t)}</li>`).join('')}</ul></div>`:''}
+   ${boxes}
+   <div class="grid g2" style="margin-bottom:16px">${card('🔻 Sales funnel','Leads that came in during this period, and how far they got',fun)}${card('📊 Leads, wins and losses per month','Last 6 months',trend)}</div>
+   <div class="grid g2" style="margin-bottom:16px">${card('📈 Win rate month by month','Won ÷ (won + lost) each month',crc)}${card('🎯 Open pipeline now','Where open leads are sitting',pipeC)}</div>
+   <div class="grid g2" style="margin-bottom:16px">${card('📣 Where leads come from','New leads by source, with win rate',src)}${card('❌ Why we lose','Lost reasons in this period',lrs)}</div>
+   <div class="card" style="margin-bottom:16px"><b>👥 Sales team</b><div class="tiny muted">${esc(PER[per][0])}</div>${team}</div>
+   <h2 style="margin:6px 0 10px">Today's sales to-do</h2>${acts}
+   <div class="card" style="margin-top:16px"><b>✅ How we run sales</b><ol class="small" style="margin:8px 0 0 18px;padding:0;line-height:1.7"><li>Add every lead the same day, with its source.</li><li>Every open lead has a next step and a date. Check "Follow up now" every morning.</li><li>Move the card as soon as the stage changes, so the funnel stays true.</li><li>Book the meeting from the lead card so it shows in the calendar.</li><li>When a lead is lost, always pick the reason. That's how we learn what to fix.</li><li>Leads with no change in 14 days: follow up or close them as lost.</li></ol></div>`}
+const fmtMs=x=>{const d=pd(x+'-01');return d.toLocaleDateString('en-GB',{month:'short'})};
+function lostModal(id){const x=leadsL().find(l=>l.id===id);if(!x)return;openModal(`<h2>Why did we lose ${esc(x.name)}?</h2><div class="small muted" style="margin-bottom:12px">Pick a reason. It feeds the sales report so we learn what to fix.</div>
+  <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">${LOSTR.filter(r=>r!=='Quotation rejected').map(r=>`<button type="button" class="chip" style="cursor:pointer;border:1px solid var(--line)" onclick="document.getElementById('lrIn').value=this.textContent">${esc(r)}</button>`).join('')}</div>
+  <label class="f">Reason<input type="text" id="lrIn" value="${esc(x.lostReason||'')}" placeholder="Pick one above or write it"></label>
+  <div class="row" style="margin-top:14px;justify-content:flex-end;gap:8px"><button class="btn" data-a="closeModal">Cancel</button><button class="btn pri" data-a="lostSave" data-id="${x.id}">Move to Lost</button></div>`)}
 /* ---------- Reminders ---------- */
 const FREQ={monthly:'Every month',weekly:'Every week',yearly:'Every year',once:'Once'};
 const DOWS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -5388,8 +5532,9 @@ function vLeads(){if(!canLeads())return `<div class="card">${empty('Only the own
     ${(ms=>ms.length?`<div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap">${ms.slice(-2).map(m=>`<span class="chip ${m.date<T?'':'blue'}" style="cursor:pointer" data-a="openMeeting" data-id="${m.id}">📅 ${fmtD(m.date)}${m.start?' · '+esc(h12(m.start)):''}</span>${m.date>=T?`<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(gcal(m.title,m.date,m.start,m.end,m.where,m.notes))}" onclick="event.stopPropagation()" title="Add to Google Calendar">＋ Google Calendar</a>`:''}`).join('')}</div>`:'')(leadMeets(x.id))}
     ${['lead','meeting','proposal'].includes(x.stage)?`<div class="row" style="gap:4px;margin-top:8px">${!READONLY?`<button class="btn sm" data-a="leadMeet" data-id="${x.id}">📅 Meeting</button>`:''}${own?`<button class="btn sm" data-a="quoNew" data-l="${x.id}">📄 Quotation</button>`:''}</div>`:''}
     <div class="row" style="margin-top:8px;gap:4px">${i>0?`<button class="btn sm" data-a="leadMove" data-id="${x.id}" data-v="-1">‹</button>`:''}<span class="sp tiny muted">${esc(x.source||'')}</span>${i<2?`<button class="btn sm" data-a="leadMove" data-id="${x.id}" data-v="1">›</button>`:i===2?`<button class="btn sm" data-a="leadMove" data-id="${x.id}" data-v="won" style="color:var(--green)">Won</button><button class="btn sm" data-a="leadMove" data-id="${x.id}" data-v="lost">Lost</button>`:''}</div></div>`};
-  const lt=own&&U.ldTab==='quotes'?'quotes':'pipe';
-  const seg=own?`<div class="seg" style="margin-bottom:14px"><button class="${lt==='pipe'?'on':''}" data-a="ldTab" data-v="pipe">🎯 Leads</button><button class="${lt==='quotes'?'on':''}" data-a="ldTab" data-v="quotes">📄 Quotations${(n=>n?` <span class="chip yel" style="margin-left:4px">${n}</span>`:'')(fQuos().filter(q=>['draft','sent'].includes(qSt(q))).length)}</button></div>`:'';
+  const lt=own&&U.ldTab==='quotes'?'quotes':U.ldTab==='report'?'report':'pipe';
+  const seg=`<div class="seg" style="margin-bottom:14px"><button class="${lt==='pipe'?'on':''}" data-a="ldTab" data-v="pipe">🎯 Leads</button><button class="${lt==='report'?'on':''}" data-a="ldTab" data-v="report">📈 Sales report</button>${own?`<button class="${lt==='quotes'?'on':''}" data-a="ldTab" data-v="quotes">📄 Quotations${(n=>n?` <span class="chip yel" style="margin-left:4px">${n}</span>`:'')(fQuos().filter(q=>['draft','sent'].includes(qSt(q))).length)}</button>`:''}</div>`;
+  if(lt==='report')return seg+vSalesReport();
   if(lt==='quotes'){const F=U.fin||(U.fin={tab:'overview',per:'month'});return seg+`<div class="small muted" style="margin-bottom:12px">🔒 Only you see quotations (Sales can't, they have prices).</div>`+fQuotes(F)}
   return seg+`<div class="row" style="margin-bottom:14px"><span class="sp muted small">🔒 Only you and Sales see leads. Click a card to edit, use ‹ › to move it.</span><button class="btn pri sm" data-a="leadEdit" data-id="">+ New lead</button></div>
    <div class="grid g4" style="margin-bottom:16px">${box('EGP '+fmtN(pipe),'Open pipeline / month')}${box(open.length,'Open leads')}${box(wonM.length+(wonM.length?` <span class="small muted">· EGP ${fmtN(wonM.reduce((n,x)=>n+(Number(x.value)||0),0))}</span>`:''),'Won this month','var(--green)')}${box(late.length,'Next steps due',late.length?'var(--red)':'')}</div>
@@ -5414,7 +5559,7 @@ function leadModal(id){const x=id?leadsL().find(l=>l.id===id):{name:'',contact:'
    <label class="f">Their budget / custom price (EGP / month)<input type="number" name="value" min="0" value="${esc(x.value||'')}" placeholder="Empty = package price"><span class="tiny muted" id="ldCat" style="display:block;margin-top:4px"></span></label>
    <label class="f">Next step date<input type="date" name="nextDate" value="${esc(x.nextDate||'')}"></label>
    <label class="f full">Next step<input type="text" name="next" value="${esc(x.next||'')}" placeholder="e.g. Send proposal, follow-up call"></label>
-   <label class="f full">If lost, why?<input type="text" name="lostReason" value="${esc(x.lostReason||'')}" placeholder="e.g. Budget, went with another agency"></label>
+   <label class="f full">If lost, why?<input type="text" name="lostReason" list="lrList" value="${esc(x.lostReason||'')}" placeholder="e.g. Budget, went with another agency"><datalist id="lrList">${LOSTR.map(r=>`<option value="${esc(r)}">`).join('')}</datalist></label>
    <label class="f full">Notes<textarea name="notes">${esc(x.notes||'')}</textarea></label>
    <div class="full row">${id?`<button type="button" class="btn sm dan" data-a="leadDel" data-id="${id}">Delete</button>`:''}<span class="sp"></span><button type="button" class="btn" data-a="closeModal">Cancel</button><button class="btn pri" type="submit">Save</button></div></form>`);
   {const f=$('#ldf');const upd_=()=>{const r=f.source.value==='Referral';$('#refBox').style.display=r?'':'none';$('#refNameL').style.display=r&&f.refBy.value==='__other'?'':'none';$('#refNote').style.display=r&&f.refBy.value&&f.refBy.value!=='__other'?'':'none'};f.source.addEventListener('change',upd_);f.refBy.addEventListener('change',upd_);const cat_=()=>{const el=$('#ldCat');if(!el)return;const s=[...f.querySelectorAll('[name=pkg]:checked')].reduce((n,i)=>n+(Number(i.dataset.mo)||0),0);el.textContent=s&&isOwnerMe()?`Catalog price of the chosen packages: EGP ${EGP(s)} / month`:''};f.querySelectorAll('[name=pkg]').forEach(i=>i.addEventListener('change',cat_));cat_()}
@@ -6160,7 +6305,7 @@ const A={
   viewWork:el=>{U.work.person=el.dataset.id;location.hash='work'},
   calView:el=>{U.cal.view=el.dataset.v;render()},
   calDay:(el,ev)=>{if(ev&&ev.target.closest('.ev')&&!ev.target.closest('.calmore'))return;const d=el.dataset.d;const it=(U.calItems||{})[d]||[];openModal(`<div class="row" style="margin-bottom:12px"><h2 class="sp" style="margin:0">${pd(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h2><button class="btn sm" onclick="closeModal()">✕</button></div><div class="calpop">${it.map(x=>x.h).join('')||'<div class="muted">Nothing.</div>'}</div>`)},
-  calNav:el=>{const v=+el.dataset.v;U.cal.m=v?addMonth(U.cal.m,v):curMonth();render()},
+  calNav:el=>{const v=+el.dataset.v;const c=U.cal;if(c.view==='week'){if(!v){const T0=pd(today()).getDay()===5?addDays(today(),1):today();const x=pd(T0);x.setDate(x.getDate()-((x.getDay()+1)%7));c.ws=ymd(x)}else c.ws=addDays(c.ws||today(),7*v);c.m=c.ws.slice(0,7)}else{c.m=v?addMonth(c.m,v):curMonth()}render()},
   cliMonth:el=>{U.cliMonth=addMonth(U.cliMonth||curMonth(),+el.dataset.v);render()},
   repMonth:el=>{U.repMonth=addMonth(U.repMonth||curMonth(),+el.dataset.v);render()},
   newMenu:()=>U.view==='finance'?finNewMenu():newMenu(),
@@ -6437,7 +6582,9 @@ const A={
   ldTab:el=>{U.ldTab=el.dataset.v;render()},
   prdEdit:el=>prdEdit(el.dataset.id||null),prdSave:()=>prdSave(),
   leadMeet:el=>{const l=leadsL().find(x=>x.id===el.dataset.id);if(!l)return;meetingModal(null,{leadId:l.id,title:`Sales meeting · ${l.name}`,notes:[(l.services||[]).length?'Interested in: '+(l.services||[]).map(k=>MASK[k]?.n||k).join(', '):''].filter(Boolean).join('\n')})},
-  leadMove:el=>{const id=el.dataset.id,v=el.dataset.v;const items=leadsL().map(x=>{if(x.id!==id)return x;const i=LST.findIndex(s=>s[0]===x.stage);const st=v==='won'||v==='lost'?v:LST[Math.max(0,Math.min(2,i+Number(v)))][0];return {...x,stage:st,closedAt:['won','lost'].includes(st)?(x.closedAt||Date.now()):0}});leadsSave(items);if(v==='won')toast('Won 🎉 Create the client from the card');if(v==='lost')toast('Moved to Lost. Add the reason in the card')},
+  leadMove:el=>{const id=el.dataset.id,v=el.dataset.v;if(v==='lost')return lostModal(id);const items=leadsL().map(x=>{if(x.id!==id)return x;const i=LST.findIndex(s=>s[0]===x.stage);const st=v==='won'||v==='lost'?v:LST[Math.max(0,Math.min(2,i+Number(v)))][0];return {...x,stage:st,closedAt:['won','lost'].includes(st)?(x.closedAt||Date.now()):0}});leadsSave(items);if(v==='won')toast('Won 🎉 Create the client from the card');if(v==='lost')toast('Moved to Lost. Add the reason in the card')},
+  lostSave:el=>{const id=el.dataset.id;const r=(($('#lrIn')||{}).value||'').trim();if(!r)return toast('Pick or write a reason');leadsSave(leadsL().map(x=>x.id!==id?x:{...x,stage:'lost',lostReason:r,closedAt:x.closedAt||Date.now()}));closeModal();toast('Moved to Lost')},
+  slPer:el=>{U.slPer=el.dataset.v;render()},
   leadDel:el=>{const id=el.dataset.id;confirmBox({title:'Delete this lead?',body:'It will be removed from the board.',onYes:()=>{leadsSave(leadsL().filter(x=>x.id!==id));toast('Deleted')}})},
   leadToClient:el=>{const x=leadsL().find(l=>l.id===el.dataset.id);if(!x)return;CPRE={leadId:x.id,name:x.name,services:x.services||[],contact:[x.owner?'Owner: '+x.owner:'',x.contact||''].filter(Boolean).join(' · '),notes:x.notes||''};clientModal(null)},
   dailyRep:el=>dailyModal(el.dataset.c,el.dataset.d),
