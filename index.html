@@ -708,6 +708,7 @@ const finAt=t=>t.completedAt||t.updatedAt||t.createdAt||0;
 const isArchived=t=>(t.status==='done'||t.status==='cancelled')&&ymd(new Date(finAt(t))).slice(0,7)<curMonth();
 const isOver=t=>t.type==='shoot'?(isActive(t)&&!!t.shootDate&&t.shootDate<today()):(isActive(t)&&((t.dueDate&&t.dueDate<today())||isStageLate(t)));
 const pausedC=id=>!!id&&S.clients[id]?.status==='paused';
+const actC=c=>c&&c.status!=='paused';
 const visTasks=()=>{const v=visClientIds();return Object.values(S.tasks).filter(t=>(!t.clientId||v.has(t.clientId)||ME?.admin)&&!pausedC(t.clientId))};
 function canAct(t){if(!ME||READONLY)return false;if(isMgr(ME))return true;return assignees(t).includes(ME.id)}
 function missing(t,to){const cur=stageOf(t),nx=stages(t.type).find(s=>s.k===to);const req=[...(cur?.exit||[]),...(nx?.enter||[])];const ok=f=>f==='adsKick'?adsKickOk(t.clientId):f==='adsOnb'?adsOnbPct(t.clientId)===100:f==='adsModel'?!!adsModelOk(t.clientId):f==='adsPlan'?adsPlanOk(t.clientId):f==='ugcCreators'?(ugcOf(t).cr.length>0&&ugcOf(t).cr.every(c=>Number(c.rate)>0)):f==='ugcShipped'?ugcOf(t).cr.every(c=>c.recv):f==='ugcVideos'?ugcOf(t).cr.every(c=>safeUrl(c.video)):f==='publishDate'?!!t.publishDate:f==='shootBooked'?!!shootOf(t):f==='shootDone'?shootOf(t)?.status==='done':!!safeUrl(t[f]);return [...new Set(req)].filter(f=>!ok(f))}
@@ -1529,7 +1530,7 @@ function vWork(){
 }
 function upcoming(pid,from,to){
   const ev=[];
-  Object.values(S.meetings).forEach(m=>{if(m.status==='cancelled'||!m.date||m.date<from||m.date>to)return;if(pid&&!(m.attendees||[]).includes(pid))return;if(m.clientId&&!visClientIds().has(m.clientId)&&!ME.admin)return;ev.push({k:'meet',d:m.date,t:m.start,o:m})});
+  Object.values(S.meetings).forEach(m=>{if(m.status==='cancelled'||!m.date||m.date<from||m.date>to)return;if(pid&&!(m.attendees||[]).includes(pid))return;if(m.clientId&&!visClientIds().has(m.clientId)&&!ME.admin)return;if(pausedC(m.clientId))return;ev.push({k:'meet',d:m.date,t:m.start,o:m})});
   visTasks().forEach(t=>{if(t.type!=='shoot'||t.status==='cancelled'||!t.shootDate||t.shootDate<from||t.shootDate>to)return;if(pid&&!(t.crew||[]).includes(pid)&&!assignees(t).includes(pid))return;ev.push({k:'shoot',d:t.shootDate,t:t.shootStart,o:t})});
   return ev.sort((a,b)=>(a.d+(a.t||'')).localeCompare(b.d+(b.t||'')))}
 function evRow(e){const o=e.o;
@@ -1543,7 +1544,7 @@ function teamAttention(){
 /* ---------- TASKS ---------- */
 const mOpts=(v,blank)=>{const c=curMonth();const L=[];for(let i=-12;i<=12;i++)L.push(addMonth(c,i));if(v&&!L.includes(v))L.push(v);L.sort();return (blank?`<option value="">${blank}</option>`:'')+L.map(m=>`<option value="${m}" ${m===v?'selected':''}>${fmtM(m)}</option>`).join('')};
 function vTasks(){
-  const f=U.f;const vc=visClients();
+  const f=U.f;const vc=visClients().filter(actC);
   let ts=visTasks().filter(t=>t.type!=='shoot');
   const fG=(f.type||'').startsWith('g:')?f.type.slice(2):'';const fT=fG?'':f.type;
   if(fG){const gk=(TYPE_GROUPS.find(g=>g[0]===fG)||[0,[]])[1];ts=ts.filter(t=>gk.includes(t.type))}else if(f.type)ts=ts.filter(t=>t.type===f.type);
@@ -1606,7 +1607,7 @@ function vCal(){
   const days=[];for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);days.push(ymd(d))}
   const from=days[0],to=days[41];const items={};const add=(d,h)=>{(items[d]=items[d]||[]).push(h)};
   const pf=isMgr(ME)?c.person:'',cf=c.client;
-  if(c.meet)Object.values(S.meetings).forEach(x=>{if(x.status==='cancelled'||!x.date||x.date<from||x.date>to)return;if(cf&&(x.clientId||'_int')!==cf)return;if(pf&&!(x.attendees||[]).includes(pf))return;if(!isMgr(ME)&&!(x.attendees||[]).includes(ME.id))return;
+  if(c.meet)Object.values(S.meetings).forEach(x=>{if(x.status==='cancelled'||!x.date||x.date<from||x.date>to||pausedC(x.clientId))return;if(cf&&(x.clientId||'_int')!==cf)return;if(pf&&!(x.attendees||[]).includes(pf))return;if(!isMgr(ME)&&!(x.attendees||[]).includes(ME.id))return;
     add(x.date,{s:x.start||'',h:`<span class="ev ${x.kind==='internal'?'imeet':'meet'}" data-a="openMeeting" data-id="${x.id}">${x.clientId?`<span class="evc">${esc(cname(x.clientId))}</span>`:''}${esc(h12(x.start))} ${esc(x.title)}</span>`})});
   if(c.bday&&!cf)members().forEach(p=>{if(!p.birthday)return;days.forEach(d=>{if(d.slice(5)===p.birthday)add(d,{s:'',h:`<span class="ev bday">🎂 ${esc(p.name)}'s birthday</span>`})})});
   const mgrV=isMgr(ME);const mine=t=>[...new Set(stages(t.type).flatMap(x=>x.o))].some(r=>t.people?.[r]===ME.id)||(t.crew||[]).includes(ME.id);
@@ -1635,7 +1636,7 @@ function vCal(){
   return `${isMgr(ME)||isOwnerMe()?shootsOverview():''}<div class="filters"><button class="btn sm" data-a="calNav" data-v="-1">‹</button><b style="min-width:150px;text-align:center">${fmtM(m)}</b><button class="btn sm" data-a="calNav" data-v="1">›</button><button class="btn sm" data-a="calNav" data-v="0">Today</button>
    <div class="seg"><button class="${c.view==='month'?'on':''}" data-a="calView" data-v="month">Month</button><button class="${c.view==='list'?'on':''}" data-a="calView" data-v="list">List</button></div>
    <span class="checks">${[['meet','Meetings'],['shoot','Shoots'],['start','Task starts'],['stg','Stage deadlines'],['due','Final due dates'],['done','Delivered'],['bday','Birthdays']].map(([k,l])=>`<label><input type="checkbox" data-ch="cal" data-k="${k}" ${c[k]?'checked':''}>${l}</label>`).join('')}</span>
-   <select data-ch="calf" data-k="client"><option value="">All clients</option>${visClients().map(x=>`<option value="${x.id}" ${cf===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+   <select data-ch="calf" data-k="client"><option value="">All clients</option>${visClients().filter(actC).map(x=>`<option value="${x.id}" ${cf===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
    ${!isMgr(ME)?'':`<select data-ch="calf" data-k="person"><option value="">Everyone</option>${members().map(x=>`<option value="${x.id}" ${pf===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`}
    <select data-ch="calf" data-k="type"><option value="">All task types</option>${typeOpts}</select></div>
    ${legend(cats,1)}${c.view==='list'?list:grid}
@@ -2600,7 +2601,7 @@ function vChecklist(){const T=today();const rg=U.ck||{};if(rg.from&&(rg.from<CK_
     <td>${isMgr(ME)&&!READONLY&&c.adsChecklist?`<button class="btn sm" data-a="toggleCk" data-id="${c.id}" data-tip="Stop the daily report for this client while their ads are off">Pause report</button>`:''}</td></tr>`).join('')}</tbody></table>`:empty('No clients had the ads checklist on in this period.','fox')}</div>
    ${totMiss?`<div class="card" style="margin-top:16px"><h3>Days not checked</h3>${S_.filter(x=>x.miss.length).map(x=>`<div class="row" style="margin-bottom:10px;align-items:flex-start"><b style="width:180px">${esc(x.c.name)}</b><div class="row sp" style="gap:6px">${x.miss.map(d=>`<span class="chip red">${pd(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</span>`).join('')}</div></div>`).join('')}</div>`:''}
    ${off.length&&isMgr(ME)?`<div class="card" style="margin-top:16px"><h3>Fox clients with checklist off</h3>${off.map(c=>`<div class="row" style="margin-bottom:8px"><span class="sp">${esc(c.name)}</span><button class="btn sm" data-a="toggleCk" data-id="${c.id}">Turn on</button></div>`).join('')}</div>`:''}`}
-function checklistToday(pid){const p=mem(pid);const cs=visClients().filter(c=>c.adsChecklist&&(!c.am||c.am===pid));if(!cs.length||pd(today()).getDay()===5)return '';const T=today();
+function checklistToday(pid){const p=mem(pid);const cs=visClients().filter(c=>actC(c)&&c.adsChecklist&&(!c.am||c.am===pid));if(!cs.length||pd(today()).getDay()===5)return '';const T=today();
   const left=cs.filter(c=>!ckGet(T,c.id));const fri=addDays(T,-1);const friLeft=pd(T).getDay()===6?cs.filter(c=>ckOnAt(c,fri)&&!ckGet(fri,c.id)):[];
   return `<div class="card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">Ads updates today</h2><span class="chip ${left.length?'red':'green'}">${cs.length-left.length}/${cs.length}</span></div>${friLeft.length?`<div class="banner warn" style="margin-bottom:8px">Friday's report is still missing for ${friLeft.map(c=>esc(c.name)).join(', ')}. Send it today from Ads Lab.</div>`:''}${cs.map(c=>{const v=ckGet(T,c.id);return `<div class="row" style="margin-bottom:6px"><span class="ck ${v?'on':''}" ${canTick()?`data-a="tick" data-c="${c.id}" data-d="${T}"`:''}>${v?'✓':''}</span><span class="sp small">${esc(c.name)}</span>${drGet(T,c.id)?`<button class="btn sm" data-a="dailyRep" data-c="${c.id}" data-d="${T}">Report ready · copy</button>`:'<span class="tiny muted">waiting for report</span>'}</div>`}).join('')}</div>`}
 
@@ -3080,7 +3081,7 @@ function vReports(){
   const fn={all:rpAll,overview:rpOverview,pipeline:rpPipeline,team:rpTeam,clients:rpClients,bottlenecks:rpBottle,shoots:rpShoots,ads:rpAds}[R_.tab]||rpOverview;
   return head+fn({A,B,PA,PB,m,label,R:R_})}
 const rpQ=t=>Number(t.quantity)||1;
-const rpTasks=()=>{const v=visClientIds();return Object.values(S.tasks).filter(t=>t.type!=='shoot'&&(!t.clientId||v.has(t.clientId)||ME.admin))};
+const rpTasks=()=>{const v=visClientIds();return Object.values(S.tasks).filter(t=>t.type!=='shoot'&&(!t.clientId||v.has(t.clientId)||ME.admin)&&!pausedC(t.clientId))};
 const inR=(x,A,B)=>x>=A&&x<=B;
 function rpDelivered(A,B){return rpTasks().filter(t=>t.status==='done'&&inR(t.completedAt||0,A,B))}
 function rpOnTime(ts){const w=ts.filter(t=>t.dueDate);if(!w.length)return null;return Math.round(w.filter(t=>ymd(new Date(t.completedAt))<=t.dueDate).length/w.length*100)}
@@ -3116,14 +3117,14 @@ function rpOverview({A,B,PA,PB,m,label}){const cur=rpDelivered(A,B),prv=rpDelive
 
 /* Pipeline */
 function rpPipeline({R}){const all=rpTasks().filter(t=>!isArchived(t)&&t.status!=='cancelled');const types=['reel','post','story','ugc','identity','website','smmreport','mbreport','mbsetup','strategy','autoreply'].filter(k=>all.some(t=>t.type===k));
-  const sum=(ts)=>ts.reduce((n,t)=>n+rpQ(t),0);const typ=types.includes(R.type)?R.type:(types[0]||'reel');const st=stages(typ);const cs=visClients().filter(c=>all.some(t=>t.clientId===c.id&&t.type===typ));
+  const sum=(ts)=>ts.reduce((n,t)=>n+rpQ(t),0);const typ=types.includes(R.type)?R.type:(types[0]||'reel');const st=stages(typ);const cs=visClients().filter(c=>actC(c)&&all.some(t=>t.clientId===c.id&&t.type===typ));
   const scope=t=>t.type===typ&&(!R.client||t.clientId===R.client);const cell=(ts,s)=>sum(ts.filter(t=>t.stage===s.k&&(s.final?t.status==='done'&&(t.month===curMonth()||ymd(new Date(t.completedAt||0)).slice(0,7)===curMonth()):isActive(t))));
   const hold=ts=>sum(ts.filter(t=>t.status==='hold'));
   const cards=types.map(k=>{const ts=all.filter(t=>t.type===k&&(!R.client||t.clientId===R.client));const ss=stages(k);const tot=sum(ts.filter(t=>isActive(t)&&!stageOf(t).final));
     return `<div class="card" style="cursor:pointer;${k===typ?'border-color:var(--black)':''}" data-a="rpType" data-v="${k}"><div class="row" style="margin-bottom:10px">${maskEl(WF[k].mask)}<b class="sp">${esc(WF[k].unit)}</b><span class="small muted">${tot} in progress</span></div>
      <div style="display:flex;gap:4px;flex-wrap:wrap">${ss.map(s=>{const n=s.final?sum(ts.filter(t=>t.status==='done'&&t.stage===s.k&&(t.month===curMonth()||ymd(new Date(t.completedAt||0)).slice(0,7)===curMonth()))):sum(ts.filter(t=>t.stage===s.k&&isActive(t)));const c=SCAT[s.final?'done':stageCat(k,s.k)];return `<span class="stc" style="background:${c.bg};color:${c.c};font-size:11.5px;${n?'':'opacity:.45'}">${esc(s.n)} <b>${n}</b></span>`}).join('')}</div></div>`}).join('');
   const tsAll=all.filter(scope);const allCs=R.client?cs.filter(c=>c.id===R.client):cs;
-  return `<div class="filters"><select data-ch="rpClient"><option value="">All clients</option>${visClients().map(c=>`<option value="${c.id}" ${R.client===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><span class="small muted">Live counts of items (quantity) at each stage. Scheduled ✓ = this month. Click a type for the per-client table.</span></div>
+  return `<div class="filters"><select data-ch="rpClient"><option value="">All clients</option>${visClients().filter(actC).map(c=>`<option value="${c.id}" ${R.client===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><span class="small muted">Live counts of items (quantity) at each stage. Scheduled ✓ = this month. Click a type for the per-client table.</span></div>
    <div class="grid g2" style="margin-bottom:16px">${cards||'<div class="card">'+empty('No tasks yet.')+'</div>'}</div>
    ${types.length?`<div class="card tw"><div class="row" style="margin-bottom:8px">${maskEl(WF[typ].mask)}<h2 class="sp" style="margin:0">${esc(WF[typ].unit)} by client</h2>${(()=>{const h=hold(tsAll);return h?`<span class="chip yel">${h} on hold</span>`:''})()}</div>
     <table><thead><tr><th>Client</th>${st.map(s=>`<th style="text-align:center;white-space:normal;min-width:70px">${esc(s.n)}</th>`).join('')}<th style="text-align:center">In progress</th></tr></thead><tbody>
@@ -3139,7 +3140,7 @@ function rpTeam({A,B,PA,PB}){const ppl=members().filter(p=>(p.roles||[]).length)
    <div class="card"><h2>Workload right now</h2>${ppl.sort((a,b)=>b.s.open-a.s.open).map(({p,s})=>`<div class="row" style="margin-bottom:10px;flex-wrap:nowrap">${av(p.id)}<span style="width:160px">${esc(p.name)}</span><div class="bar sp ${s.open>=maxO*.8&&s.open>5?'':'bl'}" style="height:12px"><i style="width:${s.open/maxO*100}%;${s.open>=maxO*.8&&s.open>5?'background:var(--red)':''}"></i></div><span class="small" style="width:170px;text-align:right"><b>${s.open}</b> item${s.open===1?'':'s'} · ${s.openTasks} task${s.openTasks===1?'':'s'}${s.stuck?` · <span style="color:var(--red)">${s.stuck} stuck</span>`:''}</span></div>`).join('')}</div>`}
 
 /* Clients */
-function rpClients({A,B,m}){const cs=visClients();const all=rpTasks();
+function rpClients({A,B,m}){const cs=visClients().filter(actC);const all=rpTasks();
   const rows=cs.map(c=>{const d=delivery(c.id,m);const pct=d.tgt?Math.round(d.dn/d.tgt*100):null;const done=all.filter(t=>t.clientId===c.id&&t.status==='done'&&inR(t.completedAt||0,A,B));const ot=rpOnTime(done);
     const hs=all.filter(t=>t.clientId===c.id).flatMap(t=>(t.history||[]).filter(h=>inR(h.t,A,B)));const n=k=>hs.filter(h=>h.kind===k).length;
     const open=all.filter(t=>t.clientId===c.id&&isActive(t)&&!stageOf(t).final);const ov=open.filter(isOver).length;const ro=Object.values(monthTargets(c.id,m).o).reduce((a,x)=>a+(x.ro||0),0);
@@ -3168,7 +3169,7 @@ function rpShoots({A,B,m}){const sh=Object.values(S.tasks).filter(t=>t.type==='s
    <div class="card"><h2>Crew time out</h2>${Object.entries(byP).sort((a,b)=>b[1].ms-a[1].ms).map(([p,x])=>`<div class="row" style="margin-bottom:8px">${av(p)}<span class="sp">${esc(mname(p))}</span><span class="small">${x.n} shoot${x.n===1?'':'s'} · <b>${fmtH(x.ms)}</b></span></div>`).join('')||'<div class="muted small">—</div>'}<div class="tiny muted">Includes 1 hour of travel each way, working hours only.</div></div></div>`}
 
 /* Media buying */
-function rpAds({A,B,m}){const cs=visClients().filter(c=>(c.services||[]).includes('fox'));const T=today();
+function rpAds({A,B,m}){const cs=visClients().filter(c=>actC(c)&&(c.services||[]).includes('fox'));const T=today();
   const rep=(cid,mm)=>Object.values(S.tasks).find(t=>t.type==='mbreport'&&t.clientId===cid&&t.month===mm&&t.status!=='cancelled');
   let ckDays=0,ckSent=0;
   const rows=cs.map(c=>{const r=rep(c.id,m),p=rep(c.id,addMonth(m,-1));const x=r?repCalc(r.rep):{},y=p?repCalc(p.rep):{};const K=monthKpis(c.id,m);
@@ -3381,7 +3382,7 @@ function renderDrawer(){
     <div class="fgrid">
      ${(()=>{const L=isSplit(t)?{}:TLINKS[t.type]||TLINKS._;return (L.plan?link('planLink',L.plan):'')+(L.final?link('finalLink',L.final):'')+(L.work?`<label class="f full">${esc(L.work)}<input type="url" placeholder="https://…" value="${esc(t.link||'')}" data-ch="tf" data-f="link" ${dis}></label>`:'')})()}
      ${shootF}
-     ${mgr?`<label class="f">Client<select data-ch="tf" data-f="clientId" ${mgr?'':'disabled'}><option value="">Scale Lab (internal)</option>${visClients().map(c=>`<option value="${c.id}" ${t.clientId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+     ${mgr?`<label class="f">Client<select data-ch="tf" data-f="clientId" ${mgr?'':'disabled'}><option value="">Scale Lab (internal)</option>${visClients().filter(c=>actC(c)||c.id===t.clientId).map(c=>`<option value="${c.id}" ${t.clientId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
      <label class="f">Counts toward month<select data-ch="tf" data-f="month" ${mgr?'':'disabled'}>${mOpts(t.month||'','—')}</select></label>
      ${t.type!=='shoot'?`<label class="f">Start date<input type="date" value="${esc(t.startDate||'')}" data-ch="tf" data-f="startDate" ${mgr?'':'disabled'}></label>`:''}<label class="f">Due date<input type="date" value="${esc(t.dueDate||'')}" data-ch="tf" data-f="dueDate" ${mgr?'':'disabled'}></label>
      ${wf.pub&&!isSplit(t)?`<label class="f full">Publishing calendar link <span class="tiny muted" style="display:inline">optional · Meta Business Suite, Later, Canva…</span><div class="row" style="flex-wrap:nowrap"><input type="url" placeholder="https://…" value="${esc(t.pubLink||'')}" data-ch="tf" data-f="pubLink" ${dis}>${safeUrl(t.pubLink)?`<a class="btn sm" href="${esc(safeUrl(t.pubLink))}" target="_blank" rel="noopener">Open ↗</a>`:''}</div></label>`:''}
@@ -3437,7 +3438,7 @@ function taskModal(pre={}){
   const def=r=>r==='am'?(c?.am||''):r==='md'?(byRole('md')[0]?.id||''):(c?.team||{})[r]||(byRole(r).length===1?byRole(r)[0].id:'');
   openModal(`<h2>New task${pre.fromReq?' <span class="tiny muted" style="font-family:Poppins">· from the media buyer’s request</span>':''}</h2><form id="tf" class="fgrid">${pre.fromReq?`<input type="hidden" name="fromReq" value="${esc(pre.fromReq)}">`:''}${pre.launchSrc?`<input type="hidden" name="launchSrc" value="${esc(pre.launchSrc)}">`:''}${pre.fromCrq?`<input type="hidden" name="fromCrq" value="${esc(pre.fromCrq)}">`:''}
    <label class="f full">Type<select name="type" data-ch="mtype">${TYPE_GROUPS.map(([m,ks])=>`<optgroup label="${esc(MASK[m].n)}">${ks.filter(k=>k!=='mbsetup'||k===type).map(k=>opt(k,WF[k].n,k===type)).join('')}</optgroup>`).join('')}</select></label>
-   <label class="f">Client<select name="clientId" data-ch="mclient"><option value="">Scale Lab (internal)</option>${visClients().map(x=>opt(x.id,x.name,x.id===pre.client)).join('')}</select></label>
+   <label class="f">Client<select name="clientId" data-ch="mclient"><option value="">Scale Lab (internal)</option>${visClients().filter(x=>actC(x)||x.id===pre.client).map(x=>opt(x.id,x.name,x.id===pre.client)).join('')}</select></label>
    <label class="f">Title<input type="text" name="title" required placeholder="${type==='shoot'?'e.g. October product shoot':'e.g. 30 Oct offer post'}" value="${esc(pre.title||'')}"></label>
    <label class="f">Counts toward month<select name="month">${mOpts(pre.month||curMonth(),null)}</select></label>
    <label class="f">Quantity<input type="number" name="quantity" min="1" value="${esc(pre.quantity||1)}"></label>
@@ -3489,7 +3490,7 @@ function meetingModal(id,pre={}){const x=id?S.meetings[id]:{kind:'client',date:p
   openModal(`<h2>${id?'Meeting':'New meeting'}</h2>${ld?`<div class="tiny muted" style="margin:-6px 0 12px">🎯 Sales meeting with the lead <b>${esc(ld.name)}</b></div>`:''}<form id="mf" class="fgrid">
    <label class="f full">Title<input type="text" name="title" required value="${esc(x.title||'')}"></label>
    <label class="f">Type<select name="kind">${opt('client','Client meeting',x.kind==='client'&&!x.leadId)}${opt('internal','Internal meeting',x.kind==='internal')}${canLeads()||x.leadId?opt('lead','🎯 Sales meeting (lead)',x.kind==='lead'||!!x.leadId):''}</select></label>
-   <label class="f" id="mfCl" style="${x.leadId||x.kind==='lead'?'display:none':''}">Client<select name="clientId"><option value="">—</option>${visClients().map(c=>opt(c.id,c.name,c.id===x.clientId)).join('')}</select></label>
+   <label class="f" id="mfCl" style="${x.leadId||x.kind==='lead'?'display:none':''}">Client<select name="clientId"><option value="">—</option>${visClients().filter(c=>actC(c)||c.id===x.clientId).map(c=>opt(c.id,c.name,c.id===x.clientId)).join('')}</select></label>
    ${canLeads()||x.leadId?`<label class="f" id="mfLd" style="${x.leadId||x.kind==='lead'?'':'display:none'}">Lead<select name="leadId"><option value="">— choose a lead —</option>${leadsL().filter(l=>!['won','lost'].includes(l.stage)||l.id===x.leadId).map(l=>opt(l.id,l.name,l.id===x.leadId)).join('')}</select></label>`:''}
    <label class="f">Date<input type="date" name="date" value="${esc(x.date||'')}" required></label>
    <div class="row" style="flex-wrap:nowrap"><label class="f sp">Start<input type="time" name="start" value="${esc(x.start||'')}"></label><label class="f sp">End<input type="time" name="end" value="${esc(x.end||'')}"></label></div>
@@ -3756,7 +3757,7 @@ function todoModal(id){const t=id?pItems('todos').find(x=>x.id===id):{title:'',d
   openModal(`<h2>${id?'Edit to-do':'New to-do'} <span class="tiny muted" style="font-weight:400">🔒 only you see this</span></h2><form id="tdf" class="fgrid">
    <label class="f full">To-do<input type="text" name="title" value="${esc(t.title)}" required placeholder="e.g. Call ACE about renewal"></label>
    <label class="f">Due <span class="tiny muted" style="display:inline">(optional)</span><input type="date" name="due" value="${esc(t.due||'')}"></label>
-   <label class="f">Client <span class="tiny muted" style="display:inline">(optional)</span><select name="clientId"><option value="">— none —</option>${visClients().map(c=>`<option value="${c.id}" ${t.clientId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+   <label class="f">Client <span class="tiny muted" style="display:inline">(optional)</span><select name="clientId"><option value="">— none —</option>${visClients().filter(c=>actC(c)||c.id===t.clientId).map(c=>`<option value="${c.id}" ${t.clientId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
    <label class="f full">Note<textarea name="note">${esc(t.note||'')}</textarea></label>
    <div class="full row">${id?`<button type="button" class="btn sm dan" data-a="todoDel" data-id="${id}">Delete</button>`:''}<span class="sp"></span><button type="button" class="btn" data-a="closeModal">Cancel</button><button class="btn pri" type="submit">Save</button></div></form>`);
   $('#tdf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const g=k=>String(fd.get(k)||'').trim();if(!g('title'))return;
@@ -3769,7 +3770,7 @@ const REQS={open:{n:'Waiting',c:'yel'},approved:{n:'Approved',c:'green'},decline
 const reqs=()=>Object.values(S.requests||{}).sort((a,b)=>(b.at||0)-(a.at||0));
 function reqModal(){const on=mem(ownerId());openModal(`<h2>🙋 Ask the boss</h2><div class="small muted" style="margin:-6px 0 12px">Goes to ${esc(on?.name||'the owner')}. You get a notification when they answer.</div><form id="rqf" class="fgrid">
    <label class="f">Type<select name="type">${Object.entries(REQT).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
-   <label class="f">Client <span class="tiny muted" style="display:inline">(optional)</span><select name="clientId"><option value="">— none —</option>${visClients().map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>
+   <label class="f">Client <span class="tiny muted" style="display:inline">(optional)</span><select name="clientId"><option value="">— none —</option>${visClients().filter(actC).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>
    <label class="f full">What do you need?<input type="text" name="title" required placeholder="e.g. Approve 5,000 EGP extra ad budget for ACE"></label>
    <label class="f full">Details<textarea name="note" placeholder="Context, links, options…"></textarea></label>
    <label class="f">Needed by <span class="tiny muted" style="display:inline">(optional)</span><input type="date" name="due"></label>
@@ -4091,7 +4092,7 @@ function vCcal(){if(U.ccMode==='week')return vCcalWeek();const cc=ccState();cons
   const selM=!!U.ccSelMode,sel=U.ccSel||(U.ccSel=new Set());
   const chip=s=>{const st=CCST[s.st]||CCST.todo;const on=selM&&sel.has(s.id);return `<div data-a="${selM?'ccPick':'ccSlot'}" data-id="${s.id}" style="cursor:pointer;border-radius:8px;padding:4px 6px;margin-top:4px;font-size:11.5px;line-height:1.3;background:${st[2]};border-left:3px solid ${st[1]};${on?'outline:2px solid var(--red);outline-offset:1px;':''}"><b>${selM?(on?'☑ ':'☐ '):''}${CCF[s.f][1]} ${CCF[s.f][0]}</b>${ccLink(s)?' <span title="Has the Drive link">🔗</span>':''}${(F=>F?` <span class="tiny" style="color:${RST[RSI(F.r.st)][3]}">${F.r.st==='rs'?'● Ready to schedule':'· '+esc(RSN(F.r.st))}</span>`:'')(s.reelId&&reelFind(s.reelId))}${s.pillar?` <span class="muted">· ${esc(s.pillar)}</span>`:''}<div style="color:#555;overflow:hidden;white-space:nowrap;text-overflow:ellipsis" dir="auto">${s.cap?esc(s.cap.slice(0,60)):'<i style="color:'+st[1]+'">no caption yet</i>'}</div></div>`};
   const T=today();
-  return `<div class="row" style="margin-bottom:14px;gap:8px;flex-wrap:wrap"><div class="seg"><button class="on" data-a="ccMode" data-v="month">One client · month</button><button data-a="ccMode" data-v="week">All clients · week</button></div><select style="width:auto" data-ch="ccClient">${visClients().map(x=>`<option value="${x.id}" ${x.id===cid?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+  return `<div class="row" style="margin-bottom:14px;gap:8px;flex-wrap:wrap"><div class="seg"><button class="on" data-a="ccMode" data-v="month">One client · month</button><button data-a="ccMode" data-v="week">All clients · week</button></div><select style="width:auto" data-ch="ccClient">${visClients().filter(x=>actC(x)||x.id===cid).map(x=>`<option value="${x.id}" ${x.id===cid?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
     <button class="btn sm" data-a="ccMonth" data-v="-1">‹</button><b>${fmtM(m)}</b><button class="btn sm" data-a="ccMonth" data-v="1">›</button><span class="sp"></span>
     ${(CANVA_ON&&sl.length)?ccCanvaBtn(cid,m):''}${sl.length?`${ed?'<button class="btn sm" data-a="ccBulk">📝 Edit all / paste captions</button>':''}<button class="btn sm pri" data-a="ccExportAll">📄 Save as PDF</button><button class="btn sm" data-a="ccExport">One page</button><button class="btn sm" data-a="ccCanva">📋 Copy for Canva</button><button class="btn sm" data-a="ccCaps">📋 Copy captions</button>`:''}
     ${ed&&sl.length?(selM?`<span class="small"><b>${sel.size}</b> selected</span><button class="btn sm" data-a="ccSelAll">Select all</button><select style="width:auto" data-ch="ccBulkSt" ${sel.size?'':'disabled'}><option value="">Set status…</option>${Object.entries(CCST).map(([k,[l]])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="btn sm dan" data-a="ccDelSel" ${sel.size?'':'disabled'}>🗑 Delete selected</button><button class="btn sm" data-a="ccSelMode">Done</button>`:`<button class="btn sm" data-a="ccSelMode">☑ Select</button><button class="btn sm dan" data-a="ccClear">🗑 Clear month</button>`):''}
@@ -4229,13 +4230,13 @@ function ccCanvaText(){const cc=ccState();const pages=ccPages(cc.cid,cc.m).filte
   return [head.join('\t'),...rows].join('\n')}
 function ccCopyModal(title,help,text){openModal(`<h2>${title}</h2><div class="small muted" style="margin:-6px 0 10px;line-height:1.6">${help}</div><textarea id="ccTxt" readonly dir="auto" style="width:100%;height:240px;font-size:12px">${esc(text)}</textarea><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" data-a="closeModal">Close</button><button class="btn pri" onclick="const t=document.getElementById('ccTxt');t.select();navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),()=>{try{document.execCommand('copy');toast('Copied')}catch(e){toast('Press Ctrl+C to copy')}})">📋 Copy</button></div>`);const t=$('#ccTxt');t.focus();t.select()}
 function amSchedule(){if(!ME||!has(ME,'am'))return '';const T=today(),E=addDays(T,7);const out=[];
-  visClients().filter(c=>c.am===ME.id||isOwnerMe()).forEach(c=>{[addMonth(curMonth(),-1),curMonth(),addMonth(curMonth(),1)].forEach(m=>ccOf(c.id,m).slots.forEach(s=>{if(s.st==='published')return;if(s.date<T||(s.date<=E&&s.st!=='scheduled'))out.push({c,m,s,late:s.date<T})}))});
+  visClients().filter(c=>actC(c)&&(c.am===ME.id||isOwnerMe())).forEach(c=>{[addMonth(curMonth(),-1),curMonth(),addMonth(curMonth(),1)].forEach(m=>ccOf(c.id,m).slots.forEach(s=>{if(s.st==='published')return;if(s.date<T||(s.date<=E&&s.st!=='scheduled'))out.push({c,m,s,late:s.date<T})}))});
   if(!out.length)return '';out.sort((a,b)=>a.s.date.localeCompare(b.s.date));const late=out.filter(x=>x.late).length;
   return `<div class="card" style="margin-bottom:18px"><div class="row" style="margin-bottom:6px"><h2 class="sp" style="margin:0">📅 To schedule & publish</h2>${late?`<span class="chip red">${late} late</span>`:''}<span class="chip or">${out.length}</span></div>
    <div class="tiny muted" style="margin-bottom:6px">Your clients' pieces for the next 7 days not scheduled yet, and anything past its date not marked Published.</div>
    ${out.slice(0,10).map(x=>{const st=CCST[x.s.st];return `<div class="row small" style="padding:7px 0;border-bottom:1px solid var(--soft);cursor:pointer;${x.late?'color:var(--red)':''}" data-a="ccGo" data-c="${x.c.id}" data-m="${x.m}"><span style="width:70px">${fmtD(x.s.date)}</span><b class="sp">${esc(x.c.name)} <span style="font-weight:400">· ${CCF[x.s.f][1]} ${CCF[x.s.f][0]}</span></b><span class="chip" style="background:${st[2]};color:${st[1]}">${st[0]}</span></div>`}).join('')}${out.length>10?`<div class="tiny muted" style="margin-top:6px">+ ${out.length-10} more</div>`:''}</div>`}
 function mdCaptions(){if(!ME||!(has(ME,'md')||isOwnerMe()))return '';const T=today(),E=addDays(T,14);const out=[];
-  visClients().forEach(c=>{[curMonth(),addMonth(curMonth(),1)].forEach(m=>ccOf(c.id,m).slots.forEach(s=>{if(s.st==='todo'&&s.date>=T&&s.date<=E)out.push({c,m,s})}))});
+  visClients().filter(actC).forEach(c=>{[curMonth(),addMonth(curMonth(),1)].forEach(m=>ccOf(c.id,m).slots.forEach(s=>{if(s.st==='todo'&&s.date>=T&&s.date<=E)out.push({c,m,s})}))});
   if(!out.length)return '';out.sort((a,b)=>a.s.date.localeCompare(b.s.date));
   return `<div class="card" style="margin-bottom:18px"><div class="row" style="margin-bottom:6px"><h2 class="sp" style="margin:0">✍️ Captions to write · next 14 days</h2><span class="chip or">${out.length}</span></div>
    ${out.slice(0,8).map(x=>`<div class="row small" style="padding:7px 0;border-bottom:1px solid var(--soft);cursor:pointer" data-a="ccGo" data-c="${x.c.id}" data-m="${x.m}"><span style="width:70px">${fmtD(x.s.date)}</span><b class="sp">${esc(x.c.name)}</b><span>${CCF[x.s.f][1]} ${CCF[x.s.f][0]}</span></div>`).join('')}${out.length>8?`<div class="tiny muted" style="margin-top:6px">+ ${out.length-8} more</div>`:''}</div>`}
@@ -5728,8 +5729,8 @@ function buildNotifs(){if(!ME)return[];if(_nc.v===SBV&&_nc.me===ME.id)return _nc
     if(m.status==='cancelled'&&m.cancelledBy!==me)add('mc:'+m.id,'meetyou',m.cancelledAt||m.updatedAt||0,'📅',`Meeting cancelled: <b>${esc(m.title)}</b>`,{meet:m.id});
     if(m.status!=='cancelled'&&m.date===addDays(T,1))add('mt:'+m.id+':'+T,'meetsoon',dayStart(T),'📅',`Tomorrow: <b>${esc(m.title)}</b> · ${esc(h12(m.start))}`,{meet:m.id})});
   const nowH=new Date().getHours();
-  if(has(ME,'mb'))visClients().forEach(c=>{if(c.adsChecklist&&!isFri(T)&&nowH>=13&&!drGet(T,c.id)&&(!(c.team||{}).mb||c.team.mb===me))add('dm:'+c.id+':'+T,'dailymiss',new Date(T+'T13:00').getTime(),'🦊',`Daily report not filled yet: <b>${esc(c.name)}</b>`,{client:c.id,tab:'you'})});
-  visClients().filter(c=>c.am===me).forEach(c=>{
+  if(has(ME,'mb'))visClients().filter(actC).forEach(c=>{if(c.adsChecklist&&!isFri(T)&&nowH>=13&&!drGet(T,c.id)&&(!(c.team||{}).mb||c.team.mb===me))add('dm:'+c.id+':'+T,'dailymiss',new Date(T+'T13:00').getTime(),'🦊',`Daily report not filled yet: <b>${esc(c.name)}</b>`,{client:c.id,tab:'you'})});
+  visClients().filter(c=>actC(c)&&c.am===me).forEach(c=>{
     {const dr=drGet(T,c.id);if(c.adsChecklist&&dr&&!ckGet(T,c.id)&&c.am===me)add('dr:'+c.id+':'+T,'dailyready',dr.at,'🦊',`Daily report ready for <b>${esc(c.name)}</b>. Copy it and send on WhatsApp`,{client:c.id})}
     if(c.adsChecklist&&!isFri(T)&&nowH>=14&&!ckGet(T,c.id))add('ad:'+c.id+':'+T,'adsmiss',new Date(T+'T14:00').getTime(),'📊',`Ads update not ticked yet today: <b>${esc(c.name)}</b>`,{client:c.id});
     if(+T.slice(8)>=25){const nm=addMonth(curMonth(),1);const rem=planRemaining(c.id,nm).reduce((n,r)=>n+r.rem,0);if(rem)add('nm:'+c.id+':'+nm,'nextmonth',new Date(curMonth()+'-25T09:00').getTime(),'🗓',`${fmtM(nm)} tasks not created yet for <b>${esc(c.name)}</b> (${rem} items)`,{client:c.id})}
@@ -5760,7 +5761,7 @@ function buildNotifs(){if(!ME)return[];if(_nc.v===SBV&&_nc.me===ME.id)return _nc
     fQuos().filter(q=>q.status==='sent'&&q.valid&&q.valid<T).forEach(q=>add('qx:'+q.id,'finance',dayStart(addDays(q.valid,1))+9*36e5,'📄',`Quotation <b>${esc(q.no)}</b> for ${esc(qWho(q))} expired without an answer. Follow up?`,{fin:'quotes'}));
     visClients().forEach(c=>{const ci=cInfo(fBill(c.id));if(ci&&ci.b&&(ci.b===M_||ci.b===addMonth(M_,-1)))add('ctr:'+c.id+':'+ci.b,'finance',dayStart(M_+'-01'),'📄',`Contract with <b>${esc(c.name)}</b> ${ci.b===M_?'ends this month':'ended last month'}. Renew?`,{client:c.id})});
     fRex().filter(r=>r.category==='Salaries'&&r.to&&(r.to===M_||r.to===addMonth(M_,1))).forEach(r=>add('mct:'+r.id+':'+r.to,'finance',dayStart(M_+'-01'),'🤝',`${esc(mname(r.memberId))}'s contract ${r.to===M_?'ends this month':'ends next month'} (${fmtM(r.to)}). Renew or plan the handover?`,{fin:'salaries'}))}
-  const M=curMonth();visClients().forEach(c=>{const d=delivery(c.id,M);if(d.tgt&&d.dn>=d.tgt){const at=Math.max(0,...Object.values(S.tasks).filter(t=>t.clientId===c.id&&t.month===M&&t.status==='done').map(t=>t.completedAt||0));add('pk:'+c.id+':'+M,'pkgdone',at||dayStart(T),'📦',`🎉 <b>${esc(c.name)}</b>'s ${fmtM(M)} package is fully delivered (${d.dn}/${d.tgt})`,{client:c.id,tab:'team'})}
+  const M=curMonth();visClients().filter(actC).forEach(c=>{const d=delivery(c.id,M);if(d.tgt&&d.dn>=d.tgt){const at=Math.max(0,...Object.values(S.tasks).filter(t=>t.clientId===c.id&&t.month===M&&t.status==='done').map(t=>t.completedAt||0));add('pk:'+c.id+':'+M,'pkgdone',at||dayStart(T),'📦',`🎉 <b>${esc(c.name)}</b>'s ${fmtM(M)} package is fully delivered (${d.dn}/${d.tgt})`,{client:c.id,tab:'team'})}
     if(+T.slice(8)>=15){const K=monthKpis(c.id,M);K.list.forEach(x=>{const key=x.k==='custom'?'c_'+(x.label||'').replace(/[^a-z0-9]/gi,'_').toLowerCase():x.k;const a=K.act[key];if(x.target&&(a==null||a/x.target<.5))add('tg:'+c.id+':'+M+':'+key,'target',new Date(M+'-15T09:00').getTime(),'🎯',`<b>${esc(c.name)}</b> is at ${a==null?'no result yet':Math.round(a/x.target*100)+'%'} of the ${esc(kpiName(x))} target`,{client:c.id,tab:'team'})})}});
   Object.entries(S.creq||{}).forEach(([uid,q])=>{if(!q||(!(q.mq||[]).length&&!(q.rq||[]).length&&!q.onb))return;const c=ptOwner(uid);if(!c||!(recAm(c)===me||isOwnerMe()))return;const st=c.mreqSt||{};
     const ob=q.onb;if(ob&&ob.done&&ob.doneAt)add('onb:'+uid+':'+ob.doneAt,'onbdone',ob.doneAt,'🚀',`<b>${esc(c.name)}</b> sent their onboarding answers from the portal`,{client:c.id,tab:'you'});
@@ -5787,7 +5788,7 @@ function teamDaily(){const y=(()=>{let d=addDays(today(),-1);while(isFri(d))d=ad
   const moves=all.reduce((n,t)=>n+(t.history||[]).filter(h=>h.t>=A&&h.t<B&&['adv','rev','jump','reject','rejectx'].includes(h.kind)).length,0);
   const act=new Set();all.forEach(t=>{(t.history||[]).forEach(h=>{if(h.t>=A&&h.t<B)act.add(h.by)});(t.comments||[]).forEach(c=>{if(c.t>=A&&c.t<B)act.add(c.by)})});
   const idle=members().filter(m=>!act.has(m.id)&&m.id!==ME.id&&(m.roles||[]).length&&!(m.admin&&!(m.roles||[]).length));
-  const miss=visClients().filter(c=>c.adsChecklist&&ckOnAt(c,y)&&!ckGet(y,c.id));
+  const miss=visClients().filter(c=>actC(c)&&c.adsChecklist&&ckOnAt(c,y)&&!ckGet(y,c.id));
   const open=all.filter(t=>t.type!=='shoot');
   return {y,moves,stuck:open.filter(isStuck).length,over:open.filter(isOver).length,idle,miss,approvals:open.filter(t=>isActive(t)&&isIA(t.stage)).length}}
 function digestCheck(){if(!ME||U.digDone||(MODE==='demo'&&!window.__digTest)||$('#modal').classList.contains('open'))return;U.digDone=true;const T=today();if((ME.lastDigest||'')===T)return;let ls=null;try{ls=localStorage.getItem('sl_dig')}catch(e){}if(ls===T+ME.id)return;
