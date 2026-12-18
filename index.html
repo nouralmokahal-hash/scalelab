@@ -440,6 +440,17 @@ details.fold>summary .fchev{margin-left:auto;font-size:12px;color:var(--muted);t
 details.fold:not([open])>summary .fchev{transform:rotate(-90deg)}
 details.fold[open]>summary{margin-bottom:12px}
 details.fold>summary:hover h2{text-decoration:underline}
+/* quick search (Ctrl/⌘ K) */
+#modal .mb:has(.qs){max-width:640px;padding:0;overflow:hidden}
+.qs input{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:18px 20px;font-size:16px;width:100%;outline:none;background:transparent}
+.qs .qr{max-height:60vh;overflow:auto;padding:6px 8px 10px}
+.qs .qg{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:12px 12px 4px}
+.qs .qi{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;cursor:pointer;font-size:14px}
+.qs .qi.on,.qs .qi:hover{background:var(--soft)}
+.qs .qi .qic{width:22px;text-align:center}.qs .qi .qs2{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.qs .qh{font-size:12px;color:var(--muted);padding:10px 20px;border-top:1px solid var(--soft)}
+#qsBtn kbd{font:11px Poppins,system-ui,sans-serif;background:var(--soft);border-radius:6px;padding:1px 6px;color:var(--muted);margin-left:6px}
+@media(max-width:700px){#qsBtn kbd,#qsBtn .qsl{display:none}}
 /* shared pieces */
 .kline{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}
 .kpill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--muted);white-space:nowrap}
@@ -480,6 +491,7 @@ details.fold>summary:hover h2{text-decoration:underline}
     <div id="top">
       <button class="iconbtn" id="menuBtn" data-a="menu" aria-label="Menu">☰</button>
       <h1 class="serif" id="title">Scale Lab</h1>
+      <button class="btn sm" id="qsBtn" data-a="qsOpen" title="Search (Ctrl K)" style="border-radius:999px">🔍 <span class="qsl">Search</span><kbd>Ctrl K</kbd></button>
       <div style="position:relative">
         <button class="iconbtn" data-a="alerts" aria-label="Alerts">🔔<span id="bcount"></span></button>
         <div id="alerts"></div>
@@ -1382,6 +1394,24 @@ const empty=(msg,img='monkey')=>`<div class="empty"><img src="${IMG[img]||IMG.mo
 const FOLD=(()=>{try{return JSON.parse(localStorage.getItem('sl_fold')||'{}')}catch(e){return {}}})();
 function fold(key,title,meta,body,open0,extra){const o=FOLD[key]!=null?FOLD[key]:!!open0;return `<details class="card fold" data-fold="${key}" ${o?'open':''} style="margin-bottom:16px${extra?';'+extra:''}"><summary><h2>${title}</h2>${meta||''}<span class="fchev">▾</span></summary>${body}</details>`}
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.fold){FOLD[d.dataset.fold]=d.open;try{localStorage.setItem('sl_fold',JSON.stringify(FOLD))}catch(x){}}},true);
+/* ===================== QUICK SEARCH (Ctrl/⌘ K) ===================== */
+const QS={q:'',hl:0,list:[]};
+function qsOpen(){if(!ME&&MODE!=='demo')return;QS.q='';QS.hl=0;openModal(`<div class="qs"><input id="qsIn" placeholder="Search clients, tasks, reels, people, pages…" autocomplete="off"><div class="qr" id="qsR"></div><div class="qh">↑ ↓ to move · Enter to open · Esc to close</div></div>`);
+  const i=$('#qsIn');i.oninput=()=>{QS.q=i.value;QS.hl=0;qsDraw()};i.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();QS.hl=Math.max(0,Math.min(QS.list.length-1,QS.hl+(e.key==='ArrowDown'?1:-1)));qsDraw()}else if(e.key==='Enter'){e.preventDefault();const el=document.querySelector('#qsR .qi.on');el&&el.click()}else if(e.key==='Escape'){closeModal()}};qsDraw();setTimeout(()=>i.focus(),40)}
+function qsFind(q){q=q.trim().toLowerCase();const sc=t=>{t=String(t||'').toLowerCase();if(!q)return 0;if(t.startsWith(q))return 3;if(t.split(/[\s·\-]+/).some(w=>w.startsWith(q)))return 2;return t.includes(q)?1:0};const G=[];
+  const pages=NAV.filter(n=>n[0]!=='#'&&navOk(n[0])).map(n=>({ic:n[1],t:n[2],s:navGroupOf(n[0]),go:`data-a="qsGo" data-h="${n[0]}"`,r:sc(n[2])}));
+  const cls=visClients().map(c=>({ic:'◐',t:c.name,s:c.status==='paused'?'Paused client':'Client',go:`data-a="qsGo" data-h="client-${c.id}"`,r:(x=>x?x+(c.status==='paused'?0:.5):0)(sc(c.name))}));
+  const tks=visTasks().filter(t=>t.type!=='shoot'||isActive(t)).map(t=>({ic:t.type==='shoot'?'📷':'☰',t:t.title,s:cname(t.clientId)+' · '+(stageOf(t).final?'Done':stageOf(t).n||''),go:`data-a="openTask" data-id="${t.id}"`,r:(x=>x?x+(isActive(t)?.5:0):0)(Math.max(sc(t.title),sc(cname(t.clientId))*.6))}));
+  const rls=[];visTasks().filter(t=>isSplit(t)&&isActive(t)).forEach(t=>reelsOf(t).forEach(r=>{const lab=`Reel ${r.n}${r.idea?' · '+r.idea:''}`;rls.push({ic:'🎬',t:lab,s:cname(t.clientId)+' · '+t.title+' · '+RSN(r.st),go:`data-a="rlJump" data-t="${t.id}" data-r="${r.id}"`,r:Math.max(sc(r.idea),sc(lab),sc(t.title)*.8,sc(cname(t.clientId))*.5)})}));
+  const ppl=(isMgr(ME)||isOwnerMe())?members().map(m=>({ic:'☺',t:m.name,s:(m.roles||[]).map(r=>ROLES[r]).join(', ')||'Team',go:`data-a="qsPerson" data-id="${m.id}"`,r:sc(m.name)})):[];
+  const pick=(L,n)=>(q?L.filter(x=>x.r>0).sort((a,b)=>b.r-a.r):L).slice(0,n);
+  if(!q){G.push(['Pages',pages.slice(0,6)]);const rec=ME?recentItems(ME.id).map(x=>({ic:'🕘',t:x.t.title,s:cname(x.t.clientId)+' · '+ago(x.at),go:`data-a="openTask" data-id="${x.t.id}"`})):[];if(rec.length)G.push(['Recently worked on',rec]);return G}
+  [['Clients',pick(cls,6)],['Tasks',pick(tks,8)],['Reels',pick(rls,6)],['People',pick(ppl,5)],['Pages',pick(pages,5)]].forEach(g=>{if(g[1].length)G.push(g)});return G}
+function qsDraw(){const R=$('#qsR');if(!R)return;const G=qsFind(QS.q);QS.list=G.flatMap(g=>g[1]);let k=0;
+  R.innerHTML=G.length?G.map(([h,L])=>`<div class="qg">${esc(h)}</div>`+L.map(x=>`<div class="qi ${k++===QS.hl?'on':''}" ${x.go}><span class="qic">${x.ic}</span><b style="font-weight:500">${esc(x.t)}</b><span class="qs2">${esc(x.s||'')}</span></div>`).join('')).join(''):`<div class="empty" style="padding:30px">Nothing found for “${esc(QS.q)}”</div>`;
+  const on=R.querySelector('.qi.on');on&&on.scrollIntoView({block:'nearest'})}
+setTimeout(()=>{try{const k=document.querySelector('#qsBtn kbd');if(k&&/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent))k.textContent='⌘K'}catch(e){}},0);
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&(e.key==='k'||e.key==='K')){if(window.PORTAL)return;e.preventDefault();if($('#qsIn'))return closeModal();qsOpen()}});
 /* ===================== MY WORK v2 + INBOX (Phase 2) ===================== */
 function hello(){const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening'}
 /* a reel step sent back with notes (by MD or by the client) */
@@ -5908,6 +5938,9 @@ const A={
   nav:(el,e)=>{if(el.dataset.href){e.preventDefault();location.hash=el.dataset.href.slice(1)}$('#side').classList.remove('open')},
   menu:()=>$('#side').classList.toggle('open'),
   alerts:()=>{const a=$('#alerts');a.classList.toggle('open');if(a.classList.contains('open'))a.innerHTML=notifPanel()},
+  qsOpen:()=>qsOpen(),
+  qsGo:el=>{closeModal();location.hash=el.dataset.h},
+  qsPerson:el=>{closeModal();U.work.person=el.dataset.id;if(U.view==='work')render();else location.hash='work'},
   navGrp:el=>{const g=el.dataset.v;NAVST.shut=NAVST.shut||{};NAVST.shut[g]=!NAVST.shut[g];navSave();renderNav()},
   navMini:()=>{NAVST.mini=!NAVST.mini;navSave();renderNav()},
   ibTab:el=>{U.ibTab=el.dataset.v;render()},
