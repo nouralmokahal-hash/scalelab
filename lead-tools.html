@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/png;base64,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"><title>Scale Lab Lead-gen Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Poppins:wght@300;400;500;600;700&family=Cairo:wght@400;500;600;700&family=El+Messiri:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Scale Lab brand: black ground, white type, Moonstone + Orange accents. Layout: inputs rail left, scenario matrix right. */
+  --black: #231F20;
+  --ink: #1a1718;
+  --panel: #2c2829;
+  --line: #3d3839;
+  --white: #ffffff;
+  --muted: #a9a3a4;
+  --moonstone: #42C3D7;
+  --orange: #F37F22;
+  --bad: #ff6b6b;
+  --font-display: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --font-body: "Poppins", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--moonstone); }
+:focus-visible { outline: 2px solid var(--moonstone); outline-offset: 2px; }
+
+/* Header */
+.top {
+  border-bottom: 1px solid var(--line);
+  background: var(--ink);
+}
+.top-inner {
+  max-width: 1320px; margin: 0 auto; padding: 14px 24px;
+  display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--white); }
+.brand img { width: 40px; height: auto; display: block; }
+.brand span { font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 15px; }
+.brand small { display: block; font-weight: 400; letter-spacing: .08em; color: var(--muted); font-size: 11px; text-transform: uppercase; }
+nav { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; max-width: 100%; scrollbar-width: thin; padding-bottom: 2px; }
+nav a, nav span { white-space: nowrap; flex: none; }
+@media (max-width: 1500px) { nav { margin-left: 0; width: 100%; } }
+nav a, nav span {
+  font-size: 12.5px; padding: 7px 11px; border-radius: 999px; text-decoration: none;
+  color: var(--muted); border: 1px solid var(--line);
+}
+nav a.active { background: var(--moonstone); color: var(--black); border-color: var(--moonstone); font-weight: 600; }
+nav span { opacity: .55; cursor: default; }
+
+/* Hero */
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
+.hero { padding: 36px 0 24px; display: flex; gap: 24px; align-items: flex-end; flex-wrap: wrap; justify-content: space-between; }
+.hero h1 {
+  font-family: var(--font-display); font-weight: 400; font-size: clamp(34px, 5vw, 52px);
+  line-height: 1.05; margin: 0; text-wrap: balance;
+}
+.hero h1 em { color: var(--orange); font-style: italic; }
+.hero p { margin: 10px 0 0; color: var(--muted); max-width: 60ch; }
+.hero-actions { display: flex; gap: 8px; }
+.btn {
+  font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer;
+  padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line);
+  background: transparent; color: var(--white);
+}
+.btn:hover { border-color: var(--moonstone); }
+.btn.primary { background: var(--orange); border-color: var(--orange); color: var(--black); }
+.btn.primary:hover { filter: brightness(1.08); }
+
+/* Main grid */
+.grid > * { min-width: 0; }
+.grid { display: grid; grid-template-columns: 330px minmax(0,1fr); gap: 24px; padding-bottom: 48px; align-items: start; }
+@media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+.card h2 {
+  font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0 0 4px;
+}
+.card .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 16px; }
+
+.inputs { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px; }
+@media (max-width: 980px) { .inputs { position: static; } }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 12px; color: var(--muted); font-weight: 500; display: flex; justify-content: space-between; }
+.field label b { font-weight: 400; color: var(--muted); opacity: .7; }
+.in {
+  display: flex; align-items: center; background: var(--ink); border: 1px solid var(--line);
+  border-radius: 10px; overflow: hidden;
+}
+.in:focus-within { border-color: var(--moonstone); }
+.in input {
+  flex: 1; min-width: 0; background: transparent; border: 0; color: var(--white);
+  font-family: var(--font-body); font-size: 15px; padding: 9px 12px; outline: none;
+  font-variant-numeric: tabular-nums;
+}
+.in .unit { padding: 0 12px; color: var(--muted); font-size: 12px; }
+.pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+.field { min-width: 0; }
+.divider { height: 1px; background: var(--line); margin: 4px 0; }
+
+/* Summary tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.tile .k { font-size: 12px; color: var(--muted); }
+.tile .v { font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile .n { font-size: 11.5px; color: var(--muted); }
+.tile.accent { border-color: var(--orange); background: linear-gradient(160deg, rgba(243,127,34,.16), transparent 70%), var(--panel); }
+.tile.accent .v { color: var(--orange); }
+.tile.cool { border-color: var(--moonstone); background: linear-gradient(160deg, rgba(66,195,215,.14), transparent 70%), var(--panel); }
+.tile.cool .v { color: var(--moonstone); }
+
+/* Table */
+.table-card { padding: 0; overflow: hidden; }
+.table-head { padding: 20px 20px 12px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.legend { display: flex; gap: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 860px; font-variant-numeric: tabular-nums; }
+th, td { padding: 10px 14px; text-align: right; border-top: 1px solid var(--line); white-space: nowrap; font-size: 14px; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--panel); z-index: 1; }
+thead th { border-top: 0; font-size: 12px; color: var(--muted); font-weight: 500; vertical-align: bottom; }
+thead th .sc { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; letter-spacing: .04em; text-transform: uppercase; }
+.roas-in {
+  width: 78px; text-align: right; background: var(--ink); border: 1px solid var(--line); color: var(--white);
+  border-radius: 8px; padding: 6px 8px; font-family: var(--font-body); font-size: 15px; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.roas-in:focus { border-color: var(--moonstone); outline: none; }
+.be-col { background: rgba(243,127,34,.08); }
+th.be-col .be-val { font-size: 15px; font-weight: 600; color: var(--orange); display: block; padding: 6px 0; }
+.rowlabel { font-weight: 500; }
+.rowlabel small { display: block; color: var(--muted); font-weight: 400; font-size: 11.5px; }
+tr.group td { background: var(--ink); color: var(--moonstone); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; padding: 8px 14px; }
+tr.group td:first-child { background: var(--ink); }
+tr.key td { font-weight: 600; font-size: 15px; }
+.pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: 13px; }
+.pill.good { background: rgba(66,195,215,.16); color: var(--moonstone); }
+.pill.warn { background: rgba(243,127,34,.18); color: var(--orange); }
+.pill.bad { background: rgba(255,107,107,.16); color: var(--bad); }
+.pill.zero { background: rgba(255,255,255,.08); color: var(--white); }
+.bar { height: 6px; border-radius: 4px; background: var(--line); margin-top: 6px; overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--moonstone); border-radius: 4px; }
+
+.notes { margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.notes .card h3 { font-family: var(--font-display); font-weight: 400; font-size: 18px; margin: 0 0 6px; }
+.notes .card p { margin: 0; color: var(--muted); font-size: 13px; }
+.notes code { color: var(--white); font-family: var(--font-body); font-size: 12.5px; background: var(--ink); padding: 1px 6px; border-radius: 6px; }
+
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+footer .wrap { padding: 18px 24px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--moonstone); color: var(--black); padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.toast.show { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+.view[hidden] { display: none; }
+.costs { display: flex; flex-direction: column; gap: 8px; }
+.cost-row { display: grid; grid-template-columns: minmax(0,1.7fr) minmax(0,1fr) 32px; gap: 6px; align-items: center; }
+.cost-row .in input { font-size: 14px; padding: 8px 10px; }
+.icon-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; }
+.icon-btn:hover { color: var(--bad); border-color: var(--bad); }
+.add-btn { align-self: flex-start; font-size: 12.5px; padding: 7px 12px; }
+.fixed-total { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.fixed-total b { color: var(--white); font-variant-numeric: tabular-nums; }
+.section-label { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--moonstone); font-weight: 600; margin: 4px 0 -2px; }
+.verdict { margin-bottom: 20px; padding: 18px 20px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.verdict .big { font-family: var(--font-display); font-size: 26px; line-height: 1.15; }
+.verdict p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; max-width: 70ch; }
+.verdict.good { border-color: var(--moonstone); }
+.verdict.good .big { color: var(--moonstone); }
+.verdict.bad { border-color: var(--bad); }
+.verdict.bad .big { color: var(--bad); }
+.waterfall { display: flex; flex-direction: column; gap: 8px; padding: 0 20px 20px; }
+.wf-row { display: grid; grid-template-columns: 200px 1fr 90px; gap: 12px; align-items: center; font-size: 13px; }
+.wf-row .lbl { color: var(--muted); }
+.wf-row .val { text-align: right; font-variant-numeric: tabular-nums; }
+.wf-track { height: 14px; background: var(--ink); border-radius: 4px; position: relative; overflow: hidden; }
+.wf-track span { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.wf-row.total .lbl, .wf-row.total .val { color: var(--white); font-weight: 600; }
+@media (max-width: 560px) { .wf-row { grid-template-columns: 110px 1fr 70px; } }
+tr.mine td { background: rgba(66,195,215,.07); }
+tr.mine td:first-child { background: #2f3537; }
+.step { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.step h2 { margin: 0; font-size: 20px; }
+.step .sub { margin: 2px 0 0; }
+.step-n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--orange); color: var(--black); font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+.hint { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.hint b { color: var(--white); font-weight: 500; }
+.answer { margin-bottom: 20px; padding: 26px 28px; border-radius: 20px; border: 1px solid var(--line); background: var(--panel); }
+.answer-k { font-size: 15px; color: var(--muted); }
+.answer-v { font-family: var(--font-display); font-size: clamp(56px, 8vw, 84px); line-height: 1; margin: 6px 0 8px; color: var(--orange); font-variant-numeric: tabular-nums; }
+.answer-sub { margin: 0 0 16px; font-size: 15px; max-width: 70ch; }
+.answer-sub:empty { display: none; }
+.be-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 12px 0 18px; }
+.be-item { background: var(--ink); border-radius: 14px; padding: 16px 18px; }
+.be-v { font-family: var(--font-display); font-size: clamp(36px, 4.4vw, 48px); line-height: 1; color: var(--orange); font-variant-numeric: tabular-nums; }
+.be-l { font-weight: 600; margin-top: 6px; }
+.be-n { font-size: 12.5px; color: var(--muted); }
+.status { display: inline-block; padding: 9px 16px; border-radius: 999px; font-weight: 600; font-size: 14px; background: rgba(255,255,255,.08); }
+.answer.good .status { background: rgba(66,195,215,.16); color: var(--moonstone); }
+.answer.bad .status { background: rgba(255,107,107,.16); color: var(--bad); }
+.flow { list-style: none; counter-reset: f; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.flow li { counter-increment: f; background: var(--ink); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.flow li::before { content: counter(f); font-family: var(--font-display); color: var(--moonstone); font-size: 22px; line-height: 1; }
+.flow b { font-size: 15px; }
+.flow span { color: var(--muted); font-size: 13px; }
+.var-head { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,.8fr) minmax(0,.9fr) 32px; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.var-row { grid-template-columns: minmax(0,1.3fr) minmax(0,.8fr) minmax(0,.9fr) 32px; }
+.compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.cmp { background: var(--ink); border-radius: 14px; padding: 14px 16px; }
+.cmp .k { font-size: 12px; color: var(--muted); }
+.cmp .row { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.cmp .from { color: var(--muted); font-size: 14px; }
+.cmp .arrow { color: var(--muted); font-size: 12px; }
+.cmp .to { font-size: 20px; font-weight: 600; }
+.cmp .chg { font-size: 12px; font-weight: 600; }
+.chg.up { color: var(--moonstone); }
+.chg.down { color: var(--orange); }
+.chg.bad { color: var(--bad); }
+#ivChart svg { width: 100%; height: auto; display: block; }
+.zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.zone { background: var(--ink); border-radius: 14px; padding: 16px 18px; border: 1px solid transparent; opacity: .55; display: flex; flex-direction: column; gap: 4px; }
+.zone .zt { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.zone .zt i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.zone .zr { font-family: var(--font-display); font-size: 24px; font-variant-numeric: tabular-nums; }
+.zone .zd { font-size: 12.5px; color: var(--muted); }
+.zone .you { display: none; align-self: flex-start; margin-top: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.zone.on { opacity: 1; }
+.zone.on .you { display: inline-block; }
+.zone.safe.on { border-color: var(--moonstone); } .zone.safe i, .zone.safe .you { background: var(--moonstone); color: var(--black); }
+.zone.caution.on { border-color: var(--orange); } .zone.caution i, .zone.caution .you { background: var(--orange); color: var(--black); }
+.zone.loss.on { border-color: var(--bad); } .zone.loss i, .zone.loss .you { background: var(--bad); color: var(--black); }
+#prCostChart svg { width: 100%; height: auto; display: block; }
+.actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.act { background: var(--ink); border-radius: 14px; padding: 14px 16px; display: flex; justify-content: space-between; gap: 10px; align-items: center; border: 1px solid transparent; cursor: pointer; text-align: left; color: var(--white); font-family: var(--font-body); }
+.act:hover { border-color: var(--moonstone); }
+.act b { display: block; font-size: 14px; }
+.act small { color: var(--muted); font-size: 12px; }
+.act .imp { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.act .imp strong { display: block; font-size: 17px; color: var(--moonstone); }
+.act .imp.neg strong { color: var(--bad); }
+.zbar-wrap { position: relative; margin-top: 18px; padding-top: 30px; }
+.zbar { display: flex; height: 14px; border-radius: 8px; overflow: hidden; background: var(--ink); }
+.zbar .z1 { background: var(--moonstone); } .zbar .z2 { background: var(--orange); } .zbar .z3 { background: var(--bad); }
+.zmark { position: absolute; top: 0; bottom: 18px; width: 0; }
+.zmark::after { content: ""; position: absolute; left: -2px; top: 24px; bottom: -4px; width: 4px; border-radius: 2px; background: var(--white); box-shadow: 0 0 0 2px var(--black); }
+.zmark span { position: absolute; top: 0; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--white); color: var(--black); }
+.zmark.safe span { background: var(--moonstone); } .zmark.caution span { background: var(--orange); } .zmark.loss span { background: var(--bad); }
+.zscale { position: relative; height: 18px; margin-top: 8px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.zscale span { position: absolute; white-space: nowrap; }
+#prZS { color: var(--moonstone); } #prZB { color: var(--bad); }
+.ch-card { background: var(--ink); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.ch-card .in { background: var(--panel); }
+.ch-top { display: grid; grid-template-columns: minmax(0,1fr) 32px; gap: 6px; align-items: center; }
+.field label b { font-weight: 400; }
+.of-table td { vertical-align: middle; }
+.of-table .op { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-weight: 500; max-width: 230px; }
+.of-table th, .of-table td { padding-left: 10px; padding-right: 10px; }
+.of-table .op input, .of-table .lift input { width: 52px; text-align: right; background: var(--ink); border: 1px solid var(--line); color: var(--white); border-radius: 8px; padding: 5px 7px; font-family: var(--font-body); font-size: 14px; font-variant-numeric: tabular-nums; }
+.of-table .op input:focus, .of-table .lift input:focus { border-color: var(--moonstone); outline: none; }
+.of-table .lift { display: inline-flex; align-items: center; gap: 4px; }
+.of-table tr.base td { background: var(--ink); }
+.of-table tr.base td:first-child { background: var(--ink); }
+.of-table small.mu { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; }
+.flow-tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 10px; }
+.flow-tips > div { background: var(--ink); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.flow-tips b { font-size: 14.5px; }
+.flow-tips span { color: var(--muted); font-size: 13px; }
+#ofChart svg { width: 100%; height: auto; display: block; }
+.in select { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--white); font-family: var(--font-body); font-size: 14px; padding: 9px 10px; outline: none; cursor: pointer; }
+.in select option { background: var(--panel); color: var(--white); }
+.act.static { cursor: default; }
+.act.static:hover { border-color: transparent; }
+.funnel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+@media (max-width: 700px) { .funnel { grid-template-columns: 1fr; } }
+.fstep { background: var(--ink); border-radius: 14px; padding: 16px; position: relative; border: 1px solid transparent; display: flex; flex-direction: column; gap: 4px; }
+.fstep.leak { border-color: var(--bad); }
+.fstep .fk { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.fstep .fv { font-family: var(--font-display); font-size: 34px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.fstep .fl { font-size: 13px; }
+.fstep .fm { font-size: 12.5px; color: var(--muted); }
+.fstep .tag { align-self: flex-start; margin-top: 6px; }
+.fix-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.fix { background: var(--ink); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 6px; border: 1px solid transparent; }
+.fix.top { border-color: var(--moonstone); }
+.fix b { font-size: 15px; }
+.fix .big { font-family: var(--font-display); font-size: 30px; color: var(--moonstone); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.fix .big.none { color: var(--muted); }
+.fix small { color: var(--muted); font-size: 12.5px; }
+.fix .how { font-size: 12.5px; color: var(--white); opacity: .85; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
+.rounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.round { background: var(--ink); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+.round .rk { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--orange); font-weight: 600; }
+.round .rv { font-family: var(--font-display); font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.round span { color: var(--muted); font-size: 13px; }
+.kgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.kp { background: var(--ink); border-radius: 12px; padding: 12px 14px; border-left: 3px solid transparent; }
+.kp .kk { font-size: 11.5px; color: var(--muted); }
+.kp .kv { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.kp .kn { font-size: 11px; color: var(--muted); }
+.kp.good { border-left-color: var(--moonstone); } .kp.warn { border-left-color: var(--orange); } .kp.bad { border-left-color: var(--bad); }
+.fsteps { display: flex; flex-direction: column; gap: 6px; }
+.fs { display: grid; grid-template-columns: 170px 1fr 200px; gap: 14px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--ink); border: 1px solid transparent; }
+.fs.leak { border-color: var(--bad); }
+.fs .nm b { display: block; font-size: 14px; }
+.fs .nm small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.fs .bar { height: 16px; border-radius: 8px; background: var(--panel); position: relative; overflow: visible; }
+.fs .bar span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; }
+.fs .bar i { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: var(--white); border-radius: 2px; }
+.fs .rt { text-align: right; font-variant-numeric: tabular-nums; }
+.fs .rt b { font-size: 16px; }
+.fs .rt small { display: block; color: var(--muted); font-size: 11.5px; }
+
+.fs-arrow { text-align: center; color: var(--muted); font-size: 11.5px; line-height: 1; }
+@media (max-width: 640px) { .fs { grid-template-columns: 1fr; gap: 6px; } .fs .rt { text-align: left; } }
+.preset-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.lang-btn { font-family: "Cairo", var(--font-body); font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--orange); background: transparent; color: var(--orange); cursor: pointer; }
+.lang-btn:hover { background: var(--orange); color: var(--black); }
+html[dir="rtl"] { --font-display: "El Messiri", "DM Serif Display", Georgia, serif; --font-body: "Cairo", "Poppins", system-ui, sans-serif; }
+html[dir="rtl"] .hero h1 em { font-style: normal; }
+html[dir="rtl"] .brand span, html[dir="rtl"] .panel-title, html[dir="rtl"] .section-label, html[dir="rtl"] .kpi-k, html[dir="rtl"] .round .rk, html[dir="rtl"] .fstep .fk, html[dir="rtl"] tr.group td { letter-spacing: 0; }
+html[dir="rtl"] th, html[dir="rtl"] td { text-align: left; }
+html[dir="rtl"] th:first-child, html[dir="rtl"] td:first-child { text-align: right; left: auto; right: 0; }
+html[dir="rtl"] .act .imp, html[dir="rtl"] .drv .val, html[dir="rtl"] .wf-row .val, html[dir="rtl"] .fs .rt { text-align: left; }
+html[dir="rtl"] .wf-track, html[dir="rtl"] .fs .bar, html[dir="rtl"] .zbar-wrap, html[dir="rtl"] .bar, html[dir="rtl"] .drv .track, html[dir="rtl"] svg { direction: ltr; }
+html[dir="rtl"] .in input[type="number"] { direction: ltr; text-align: right; }
+html[dir="rtl"] .field label b, html[dir="rtl"] .hint b { font-weight: 600; }
+.au-in td, .au-out td { padding: 5px 8px; }
+.au-in th, .au-out th { padding: 8px; font-size: 11.5px; }
+.au-in tr.grp th, .au-out tr.grp th { color: var(--moonstone); text-transform: uppercase; letter-spacing: .1em; font-size: 10.5px; text-align: center; border-bottom: 1px solid var(--line); }
+.au-in .cell { width: 96px; text-align: right; background: var(--ink); border: 1px solid var(--line); color: var(--white); border-radius: 7px; padding: 5px 7px; font-family: var(--font-body); font-size: 13px; font-variant-numeric: tabular-nums; }
+.au-in .cell:focus { border-color: var(--moonstone); outline: none; }
+.au-in .cell.sm { width: 70px; }
+.au-out td.b { color: var(--moonstone); font-weight: 600; } .au-out td.w { color: var(--bad); font-weight: 600; }
+.au-out td.na { color: var(--muted); }
+.au-out tr.avg td { background: var(--ink); font-weight: 600; }
+.au-out tr.avg td:first-child { background: var(--ink); }
+.diag { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.dg { background: var(--ink); border-radius: 14px; padding: 14px 16px; border-left: 3px solid var(--line); display: flex; flex-direction: column; gap: 5px; }
+.dg.bad { border-left-color: var(--bad); } .dg.warn { border-left-color: var(--orange); } .dg.good { border-left-color: var(--moonstone); }
+.dg b { font-size: 14.5px; }
+.dg .what { font-size: 13px; color: var(--white); opacity: .9; }
+.dg .fix { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 6px; margin-top: 2px; }
+#auChart svg { width: 100%; height: auto; display: block; }
+.cr-list { display: flex; flex-direction: column; gap: 6px; }
+.cr-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--ink); border: 1px solid transparent; cursor: pointer; color: var(--white); font-family: var(--font-body); font-size: 13.5px; text-align: start; width: 100%; }
+.cr-item:hover { border-color: var(--line); }
+.cr-item.on { border-color: var(--moonstone); }
+.cr-item span.nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.mini { background: var(--ink); border-radius: 12px; padding: 10px 12px 6px; }
+.mini .mk { font-size: 11.5px; color: var(--muted); }
+.mini .mv { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mini .mv.b { color: var(--moonstone); } .mini .mv.w { color: var(--bad); }
+.mini .mn { font-size: 11px; color: var(--muted); min-height: 14px; }
+.mini svg { width: 100%; height: auto; display: block; margin-top: 2px; }
+/* Save as PDF (print) */
+@media print {
+  @page { size: A4; margin: 10mm; }
+  html, body { background: #231F20 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .top nav, .lang-btn, .toolswitch, .hero-actions, footer, .toast, .add-btn, .icon-btn { display: none !important; }
+  .top { position: static !important; border: 0 !important; }
+  .view[hidden] { display: none !important; }
+  .grid { grid-template-columns: 1fr !important; gap: 14px !important; }
+  .inputs { position: static !important; break-inside: auto !important; order: 2; }
+  .grid > section { order: 1; }
+  .card, .answer, .tile, .be-item, .table-card { break-inside: avoid; }
+  .scroll { overflow: visible !important; }
+  table { min-width: 0 !important; }
+  th, td { padding: 6px 8px !important; font-size: 11px !important; }
+  .wrap { max-width: none !important; padding: 0 !important; }
+  .hero { padding: 6px 0 12px !important; }
+}
+.pdf-date { display: none; }
+@media print { .pdf-date { display: block; color: var(--muted); font-size: 12px; margin-top: 6px; } }
+
+.lg-sec { font-size: 12px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 4px; }
+.toolswitch { display:inline-flex; gap:6px; align-items:center; font-size:12.5px; color:var(--muted); text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:6px 12px; }
+.toolswitch:hover { border-color: var(--moonstone); color: var(--white); }
+.lgtip { background: rgba(66,195,215,.08); border: 1px solid rgba(66,195,215,.35); border-radius: 16px; padding: 14px 16px; font-size: 14px; line-height: 1.6; margin-bottom: 20px; }
+.lgtip b { color: var(--moonstone); }
+td.hl, tr.hl td { background: rgba(243,127,34,.10); }
+tr.hl td:first-child { background: #3a2d22; }
+html[dir="rtl"] .toolswitch { direction: rtl; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="#lead-funnel">
+      <img src="logo.png" alt="Scale Lab fox logo">
+      <span>Scale Lab<small id="brandSmall">Lead-gen tools</small></span>
+    </a>
+    <a class="toolswitch" href="tools.html" id="ecomLink">🛒 <span id="ecomTxt">E-commerce tools</span></a>
+    <nav aria-label="Tools" id="nav"></nav>
+  </div>
+</header>
+<div id="views"></div>
+<footer><div class="wrap"><span id="footA">© Scale Lab · Growth tools for lead generation brands</span><span id="footB">Estimates only. Check numbers against your real CRM and ads data.</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  "use strict";
+  var LKEY = "scalelab-lang", AR = false;
+  try { AR = localStorage.getItem(LKEY) === "ar"; } catch (e) {}
+  if (AR) { document.documentElement.lang = "ar"; document.documentElement.dir = "rtl"; }
+  function T(en, ar) { return AR ? ar : en; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var nf0 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }), nf1 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }), nf2 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+  function ok(x) { return typeof x === "number" && isFinite(x); }
+  function N0(x) { return ok(x) ? nf0.format(x) : "–"; }
+  function N1(x) { return ok(x) ? nf1.format(x) : "–"; }
+  function E(x) { return ok(x) ? nf0.format(x) + (AR ? " جنيه" : " EGP") : "–"; }
+  function P(x) { return ok(x) ? nf1.format(x) + "%" : "–"; }
+  function X(x) { return ok(x) ? nf2.format(x) + "×" : "–"; }
+  function div(a, b) { return b ? a / b : NaN; }
+  var CUR = T("EGP", "جنيه");
+
+  /* ---------- the tools ---------- */
+  var TOOLS = [
+  { id: "lead-funnel", h: ["Lead", "Funnel"], ha: ["قمع", "العملاء"], nav: ["Lead Funnel", "قمع العملاء"],
+    p: ["Put in one month of numbers from Ads Manager and your CRM. See what every step costs, your real cost per client, and where most leads drop.", "اكتب أرقام شهر واحد من Ads Manager والـ CRM. هتعرف كل خطوة بتكلفك كام، والتكلفة الحقيقية للعميل، وفين أكتر مكان بتخسر فيه الـ Leads."],
+    def: { spend: 30000, leads: 600, qual: 300, book: 120, show: 80, won: 24, sale: 8000 },
+    steps: [
+      [["Your ads", "إعلاناتك"], ["From Ads Manager. Money in EGP.", "من Ads Manager. المبالغ بالجنيه."], [["spend", ["Ad spend", "الصرف على الإعلانات"], "EGP"], ["leads", ["Leads", "عدد الـ Leads"], "n"]]],
+      [["Your funnel", "مراحل البيع"], ["From your CRM or sales sheet. Leave a step empty if you don't track it.", "من الـ CRM أو شيت المبيعات. سيب أي خطوة فاضية لو مش بتتابعها."], [["qual", ["Qualified (real, interested)", "جادين ومهتمين"], "n"], ["book", ["Booked a call / visit", "حجزوا مكالمة / زيارة"], "n"], ["show", ["Showed up", "حضروا فعلاً"], "n"], ["won", ["Became paying clients", "بقوا عملاء دافعين"], "n"]]],
+      [["One sale", "البيعة الواحدة"], ["To see revenue and ROAS.", "علشان نحسب الإيراد والعائد."], [["sale", ["Average sale value", "متوسط قيمة البيعة"], "EGP"]]]
+    ],
+    hint: ["<b>Qualified:</b> a real person who fits and is interested.<br><b>Booked:</b> agreed to a call, visit or meeting.<br><b>Showed up:</b> actually came or picked up.", "<b>جادين:</b> شخص حقيقي مناسب ومهتم.<br><b>حجزوا:</b> وافقوا على مكالمة أو زيارة أو ميعاد.<br><b>حضروا:</b> جم فعلاً أو ردوا."],
+    calc: function (v) {
+      var st = [["leads", T("Leads", "Leads")], ["qual", T("Qualified", "جادين")], ["book", T("Booked", "حجزوا")], ["show", T("Showed up", "حضروا")], ["won", T("Clients", "عملاء")]].filter(function (s) { return ok(v[s[0]]); });
+      var cpl = div(v.spend, v.leads), cac = div(v.spend, v.won), conv = div(v.won, v.leads) * 100, rev = v.won * v.sale, roas = div(rev, v.spend);
+      var worst = null, rows = "";
+      st.forEach(function (s, i) {
+        var n = v[s[0]], pass = i ? div(n, v[st[i - 1][0]]) * 100 : 100;
+        if (i && ok(pass) && (!worst || pass < worst.p)) worst = { p: pass, a: st[i - 1][1], b: s[1], i: i };
+        rows += '<tr' + (worst && worst.i === i ? ' class="hl"' : '') + '><td>' + esc(s[1]) + '</td><td>' + N0(n) + '</td><td>' + (i ? P(pass) : "–") + '</td><td>' + P(div(n, v.leads) * 100) + '</td><td>' + E(div(v.spend, n)) + '</td></tr>';
+      });
+      // re-mark worst after loop
+      rows = rows.replace(/ class="hl"/g, "");
+      var bars = st.map(function (s, i) { var n = v[s[0]]; var w = Math.max(1, div(n, v.leads) * 100); var c = ["var(--moonstone)", "#6fd0de", "#9a8cf0", "var(--orange)", "#4cd29a"][i] || "var(--orange)"; return '<div class="wf-row' + (i === st.length - 1 ? " total" : "") + '"><span class="lbl">' + esc(s[1]) + '</span><div class="wf-track"><span style="left:0;width:' + w + '%;background:' + c + '"></span></div><span class="val">' + N0(n) + '</span></div>'; }).join("");
+      // what if: +10% at each step
+      var acts = "";
+      if (ok(v.won) && st.length > 2) {
+        for (var i = 1; i < st.length; i++) {
+          var pr = div(v[st[i][0]], v[st[i - 1][0]]) * 100; if (!ok(pr) || pr <= 0 || pr >= 100) continue;
+          var np = Math.min(100, pr + 10), gain = v.won * (np / pr - 1); // +10 points on this step only
+          acts += '<div class="act static"><div><b>' + esc(st[i - 1][1]) + " → " + esc(st[i][1]) + '</b><small>' + P(pr) + " → " + P(np) + T(" · same ad spend", " · بنفس الصرف") + '</small></div><div class="imp"><strong>+' + N1(gain) + '</strong><small>' + T("clients", "عميل") + (ok(v.sale) ? " · +" + E(gain * v.sale) : "") + '</small></div></div>';
+        }
+      }
+      var good = ok(roas) ? roas >= 1 : null;
+      return {
+        cls: good == null ? "" : good ? "good" : "bad",
+        k: T("What one new client costs you", "العميل الجديد بيكلفك كام"),
+        be: [[E(cac), T("cost per client", "تكلفة العميل"), T("ad spend ÷ new clients", "الصرف ÷ العملاء الجدد")], [E(cpl), T("cost per lead", "تكلفة الـ Lead"), T("ad spend ÷ leads", "الصرف ÷ الـ Leads")], [P(conv), T("leads → clients", "من Lead لعميل"), T("how many leads end up paying", "كام Lead بيدفع في الآخر")]],
+        status: good == null ? T("Add the average sale to see ROAS", "اكتب متوسط البيعة علشان يظهر العائد") : good ? "✓ " + T("Profitable on revenue: ROAS ", "الإعلانات بترجع فلوسها: العائد ") + X(roas) : "✕ " + T("Ads cost more than they bring in: ROAS ", "الإعلانات بتكلف أكتر مما بترجع: العائد ") + X(roas),
+        tiles: [[T("Cost per qualified lead", "تكلفة الـ Lead الجاد"), E(div(v.spend, v.qual)), T("real, interested leads", "Leads حقيقية ومهتمة")], [T("Cost per booking", "تكلفة الحجز"), E(div(v.spend, v.book)), ""], [T("Cost per show-up", "تكلفة الحضور"), E(div(v.spend, v.show)), ""], [T("Revenue", "الإيراد"), E(rev), T("clients × average sale", "العملاء × متوسط البيعة"), "cool"], [T("ROAS", "العائد ROAS"), X(roas), T("revenue ÷ ad spend", "الإيراد ÷ الصرف"), "accent"]],
+        body: (worst ? '<div class="lgtip">💡 ' + T("Your biggest drop is from <b>" + esc(worst.a) + "</b> to <b>" + esc(worst.b) + "</b>: only " + P(worst.p) + " move on. Fixing this step usually brings more clients than spending more on ads.", "أكبر خسارة عندك من <b>" + esc(worst.a) + "</b> لـ <b>" + esc(worst.b) + "</b>: " + P(worst.p) + " بس بيكملوا. تحسين الخطوة دي غالباً بيجيب عملاء أكتر من زيادة الصرف.") + '</div>' : "") +
+          '<div class="card table-card" style="margin-bottom:20px"><div class="table-head"><div><h2>' + T("Your funnel", "القمع بتاعك") + '</h2><p class="sub" style="margin:0">' + T("How many leads reach each step.", "كام Lead بيوصل لكل خطوة.") + '</p></div></div><div class="waterfall">' + bars + '</div></div>' +
+          (acts ? '<div class="card" style="margin-bottom:20px"><h2>' + T("What if?", "لو حسّنا…؟") + '</h2><p class="sub">' + T("Raise one step by 10 points and keep everything else the same. The biggest number is where to focus.", "زوّد خطوة واحدة 10 نقاط وسيب الباقي زي ما هو. أكبر رقم هو اللي تركز عليه.") + '</p><div class="actions">' + acts + '</div></div>' : "") +
+          '<div class="card table-card"><div class="table-head"><div><h2>' + T("Step by step", "خطوة بخطوة") + '</h2></div></div><div class="scroll"><table style="min-width:560px"><thead><tr><th>' + T("Step", "الخطوة") + '</th><th>' + T("Count", "العدد") + '</th><th>' + T("Pass rate", "نسبة المرور") + '</th><th>' + T("% of leads", "% من الـ Leads") + '</th><th>' + T("Cost each", "تكلفة الواحد") + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>'
+      };
+    } },
+
+  { id: "break-even-cpl", h: ["Break-even", "Cost per Lead"], ha: ["نقطة تعادل", "تكلفة الـ Lead"], nav: ["Break-even CPL", "تعادل تكلفة الـ Lead"],
+    p: ["Find the most you can pay for one lead before you start losing money, and the cost per lead you need to hit your target ROAS.", "اعرف أقصى مبلغ تقدر تدفعه في الـ Lead قبل ما تبدأ تخسر، والتكلفة اللي محتاجها علشان توصل للعائد المستهدف."],
+    def: { sale: 8000, margin: 40, close: 4, troas: 3, cpl: 50 },
+    steps: [
+      [["One sale", "البيعة الواحدة"], ["What a client pays you and what you keep.", "العميل بيدفع كام وإنت بتكسب كام."], [["sale", ["Average sale value", "متوسط قيمة البيعة"], "EGP"], ["margin", ["Profit margin before ads", "هامش الربح قبل الإعلانات"], "%"]]],
+      [["Your sales team", "فريق المبيعات"], ["Out of 100 leads, how many buy?", "من كل 100 Lead كام بيشتري؟"], [["close", ["Leads that become clients", "نسبة الـ Leads اللي بتبقى عملاء"], "%"]]],
+      [["Your goal & ads now", "هدفك وإعلاناتك دلوقتي"], ["Fill in what you know.", "اكتب اللي تعرفه."], [["troas", ["Target ROAS", "العائد المستهدف"], "x"], ["cpl", ["Your cost per lead now", "تكلفة الـ Lead دلوقتي"], "EGP"]]]
+    ],
+    hint: ["<b>Profit margin:</b> what's left from a sale after the cost of delivering it, before ads.", "<b>هامش الربح:</b> اللي بيفضل من البيعة بعد تكلفة تقديم الخدمة أو المنتج، قبل الإعلانات."],
+    calc: function (v) {
+      var prof = v.sale * v.margin / 100, maxCac = prof, maxCpl = prof * v.close / 100, beRoas = div(100, v.margin), tCpl = v.troas > 0 ? v.sale * v.close / 100 / v.troas : NaN;
+      var good = ok(v.cpl) && ok(maxCpl) ? v.cpl <= maxCpl : null;
+      var rows = [1, 2, 3, 5, 7, 10, 15, 20, 30].map(function (c) { var m = prof * c / 100, t = v.troas > 0 ? v.sale * c / 100 / v.troas : NaN; var cur = Math.abs(c - v.close) < 0.0001; return '<tr' + (cur ? ' class="hl"' : '') + '><td>' + P(c) + (cur ? T(" (you)", " (إنت)") : "") + '</td><td>' + E(m) + '</td><td>' + E(t) + '</td><td>' + (ok(v.cpl) ? '<span class="pill ' + (v.cpl <= t ? "good" : v.cpl <= m ? "warn" : "bad") + '">' + (v.cpl <= t ? T("Hits target", "بيوصل للهدف") : v.cpl <= m ? T("Profit, below target", "ربح أقل من الهدف") : T("Loss", "خسارة")) + '</span>' : "–") + '</td></tr>'; }).join("");
+      return {
+        cls: good == null ? "" : good ? "good" : "bad",
+        k: T("To break even on every client", "علشان تتعادل في كل عميل"),
+        be: [[E(maxCpl), T("break-even cost per lead", "تكلفة الـ Lead عند التعادل"), T("pay more and you lose money", "لو دفعت أكتر هتخسر")], [E(maxCac), T("break-even cost per client", "تكلفة العميل عند التعادل"), T("the profit from one sale", "ربح البيعة الواحدة")], [E(tCpl), T("cost per lead for target ROAS", "تكلفة الـ Lead للعائد المستهدف"), ok(v.troas) ? T("for ", "لعائد ") + X(v.troas) : ""]],
+        status: good == null ? T("Add your cost per lead now to compare", "اكتب تكلفة الـ Lead الحالية علشان نقارن") : good ? "✓ " + T("Your cost per lead (" + E(v.cpl) + ") is below break-even", "تكلفة الـ Lead عندك (" + E(v.cpl) + ") أقل من التعادل") : "✕ " + T("Your cost per lead (" + E(v.cpl) + ") is above break-even", "تكلفة الـ Lead عندك (" + E(v.cpl) + ") أعلى من التعادل"),
+        tiles: [[T("Profit per client", "الربح من العميل"), E(prof), T("before ads", "قبل الإعلانات")], [T("Break-even ROAS", "عائد التعادل"), X(beRoas), T("1 ÷ profit margin", "1 ÷ هامش الربح"), "accent"], [T("Leads per client", "عدد الـ Leads لكل عميل"), N1(div(100, v.close)), ""], [T("Room left per lead", "الفرق في كل Lead"), ok(v.cpl) ? E(maxCpl - v.cpl) : "–", T("break-even − your CPL", "التعادل − تكلفتك"), "cool"]],
+        body: '<div class="lgtip">💡 ' + T("Better closing raises the cost per lead you can afford. At a " + P(v.close * 1.5) + " close rate you could pay up to " + E(prof * v.close * 1.5 / 100) + " per lead.", "تحسين الإغلاق بيرفع تكلفة الـ Lead اللي تقدر تتحملها. لو نسبة الإغلاق " + P(v.close * 1.5) + " تقدر تدفع لحد " + E(prof * v.close * 1.5 / 100) + " في الـ Lead.") + '</div>' +
+          '<div class="card table-card"><div class="table-head"><div><h2>' + T("Cost per lead you can afford at every close rate", "تكلفة الـ Lead المسموحة عند كل نسبة إغلاق") + '</h2><p class="sub" style="margin:0">' + T("Find your close rate and read across.", "دوّر على نسبة الإغلاق بتاعتك واقرا السطر.") + '</p></div><div class="legend"><span><i style="background:var(--moonstone)"></i>' + T("Hits target", "بيوصل للهدف") + '</span><span><i style="background:var(--orange)"></i>' + T("Profit, below target", "ربح أقل من الهدف") + '</span><span><i style="background:var(--bad)"></i>' + T("Loss", "خسارة") + '</span></div></div><div class="scroll"><table style="min-width:560px"><thead><tr><th>' + T("Close rate", "نسبة الإغلاق") + '</th><th>' + T("Break-even CPL", "تكلفة التعادل") + '</th><th>' + T("CPL for target ROAS", "تكلفة للعائد المستهدف") + '</th><th>' + T("Your CPL now", "تكلفتك دلوقتي") + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>'
+      };
+    } },
+
+  { id: "budget-planner", h: ["Budget", "Planner"], ha: ["مخطط", "الميزانية"], nav: ["Budget Planner", "مخطط الميزانية"],
+    p: ["Start from the number of new clients you want. See how many leads you need and the ad budget to get there.", "ابدأ من عدد العملاء الجدد اللي عايزهم. هتعرف محتاج كام Lead وميزانية إعلانات قد إيه."],
+    def: { goal: 30, close: 4, cpl: 50, sale: 8000 },
+    steps: [
+      [["Your goal", "هدفك"], ["New paying clients this month.", "العملاء الجدد الدافعين الشهر ده."], [["goal", ["New clients you want", "عدد العملاء الجدد"], "n"]]],
+      [["Your numbers", "أرقامك"], ["Use last month's numbers.", "استخدم أرقام الشهر اللي فات."], [["close", ["Leads that become clients", "نسبة الـ Leads اللي بتبقى عملاء"], "%"], ["cpl", ["Cost per lead", "تكلفة الـ Lead"], "EGP"], ["sale", ["Average sale value", "متوسط قيمة البيعة"], "EGP"]]]
+    ],
+    calc: function (v) {
+      var leads = v.close > 0 ? Math.ceil(v.goal / (v.close / 100)) : NaN, bud = leads * v.cpl, rev = v.goal * v.sale, roas = div(rev, bud);
+      var rows = [0.6, 0.8, 1, 1.2, 1.5].map(function (m) { var c = v.cpl * m, b = leads * c; return '<tr' + (m === 1 ? ' class="hl"' : '') + '><td>' + E(c) + (m === 1 ? T(" (now)", " (دلوقتي)") : "") + '</td><td>' + E(b) + '</td><td>' + E(b / 30) + '</td><td>' + E(div(b, v.goal)) + '</td><td>' + X(div(rev, b)) + '</td></tr>'; }).join("");
+      var rows2 = [0.5, 0.75, 1, 1.25, 1.5, 2].map(function (m) { var c = v.close * m, l = c > 0 ? Math.ceil(v.goal / (c / 100)) : NaN; return '<tr' + (m === 1 ? ' class="hl"' : '') + '><td>' + P(c) + (m === 1 ? T(" (now)", " (دلوقتي)") : "") + '</td><td>' + N0(l) + '</td><td>' + E(l * v.cpl) + '</td><td>' + (m === 1 ? "–" : '<span class="pill ' + (m > 1 ? "good" : "bad") + '">' + (m > 1 ? "−" : "+") + E(Math.abs(l * v.cpl - bud)) + '</span>') + '</td></tr>'; }).join("");
+      return {
+        cls: ok(roas) ? (roas >= 1 ? "good" : "bad") : "",
+        k: T("To get " + N0(v.goal) + " new clients", "علشان توصل لـ " + N0(v.goal) + " عميل جديد"),
+        be: [[E(bud), T("monthly ad budget", "ميزانية الإعلانات الشهرية"), T("leads needed × cost per lead", "الـ Leads المطلوبة × تكلفة الـ Lead")], [N0(leads), T("leads you need", "Leads محتاجها"), N0(leads / 30) + T(" a day", " في اليوم")], [E(bud / 30), T("daily budget", "الميزانية اليومية"), T("over 30 days", "على 30 يوم")]],
+        status: ok(roas) ? (roas >= 1 ? "✓ " + T("Expected ROAS ", "العائد المتوقع ") + X(roas) : "✕ " + T("Expected ROAS ", "العائد المتوقع ") + X(roas) + T(": ads would cost more than they bring", ": الإعلانات هتكلف أكتر مما بترجع")) : T("Add the average sale to see expected ROAS", "اكتب متوسط البيعة علشان يظهر العائد المتوقع"),
+        tiles: [[T("Cost per new client", "تكلفة العميل الجديد"), E(div(bud, v.goal)), ""], [T("Expected revenue", "الإيراد المتوقع"), E(rev), "", "cool"], [T("Expected ROAS", "العائد المتوقع"), X(roas), "", "accent"]],
+        body: '<div class="card table-card" style="margin-bottom:20px"><div class="table-head"><div><h2>' + T("If your cost per lead changes", "لو تكلفة الـ Lead اتغيرت") + '</h2><p class="sub" style="margin:0">' + T("Same goal, same close rate.", "نفس الهدف ونفس نسبة الإغلاق.") + '</p></div></div><div class="scroll"><table style="min-width:600px"><thead><tr><th>' + T("Cost per lead", "تكلفة الـ Lead") + '</th><th>' + T("Monthly budget", "الميزانية الشهرية") + '</th><th>' + T("Daily budget", "اليومية") + '</th><th>' + T("Cost per client", "تكلفة العميل") + '</th><th>ROAS</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+          '<div class="card table-card"><div class="table-head"><div><h2>' + T("If your close rate changes", "لو نسبة الإغلاق اتغيرت") + '</h2><p class="sub" style="margin:0">' + T("A better sales follow-up saves budget.", "متابعة مبيعات أحسن بتوفر ميزانية.") + '</p></div></div><div class="scroll"><table style="min-width:560px"><thead><tr><th>' + T("Close rate", "نسبة الإغلاق") + '</th><th>' + T("Leads needed", "Leads مطلوبة") + '</th><th>' + T("Monthly budget", "الميزانية الشهرية") + '</th><th>' + T("vs now", "مقارنة بدلوقتي") + '</th></tr></thead><tbody>' + rows2 + '</tbody></table></div></div>'
+      };
+    } },
+
+  { id: "roas-profit", h: ["ROAS &", "Profit"], ha: ["العائد", "والربح"], nav: ["ROAS & Profit", "العائد والربح"],
+    p: ["See what your ads really return: on the first sale, after your costs, and over the whole time a client stays with you.", "اعرف إعلاناتك بترجع كام فعلاً: من أول بيعة، بعد تكاليفك، وعلى طول المدة اللي العميل بيكمل فيها معاك."],
+    def: { spend: 30000, won: 24, sale: 8000, margin: 40, rep: 2 },
+    steps: [
+      [["Your month", "شهرك"], ["Money in EGP.", "المبالغ بالجنيه."], [["spend", ["Ad spend", "الصرف على الإعلانات"], "EGP"], ["won", ["New paying clients", "العملاء الجدد الدافعين"], "n"]]],
+      [["One client", "العميل الواحد"], ["", ""], [["sale", ["Average sale value", "متوسط قيمة البيعة"], "EGP"], ["margin", ["Profit margin before ads", "هامش الربح قبل الإعلانات"], "%"], ["rep", ["Purchases per client (lifetime)", "عدد مرات الشراء للعميل (على طول)"], "n"]]]
+    ],
+    hint: ["<b>Purchases per client:</b> how many times a client buys from you in total. Use 1 if they buy once.", "<b>عدد مرات الشراء:</b> العميل بيشتري منك كام مرة في المجمل. اكتب 1 لو بيشتري مرة واحدة."],
+    calc: function (v) {
+      var rev = v.won * v.sale, roas = div(rev, v.spend), m = v.margin / 100, gp = rev * m, net = gp - v.spend, roi = div(net, v.spend) * 100, rep = v.rep > 0 ? v.rep : 1, ltv = rev * rep, lnet = ltv * m - v.spend;
+      var mx = Math.max(rev, 1);
+      var wf = [[T("Revenue", "الإيراد"), rev, "var(--moonstone)", 0], [T("Cost of delivering", "تكلفة التقديم"), rev - gp, "#9a8cf0", gp], [T("Ad spend", "الإعلانات"), v.spend, "var(--orange)", Math.max(0, gp - v.spend)], [T("Profit after ads", "الربح بعد الإعلانات"), net, net >= 0 ? "#4cd29a" : "var(--bad)", 0]].map(function (r, i) { var w = Math.abs(r[1]) / mx * 100, l = r[3] / mx * 100; return '<div class="wf-row' + (i === 3 ? " total" : "") + '"><span class="lbl">' + r[0] + '</span><div class="wf-track"><span style="left:' + (i === 0 || i === 3 ? 0 : l) + '%;width:' + Math.min(100, w) + '%;background:' + r[2] + '"></span></div><span class="val">' + (i === 1 || i === 2 ? "−" : "") + E(Math.abs(r[1])) + '</span></div>'; }).join("");
+      var rows = [0.5, 0.75, 1, 1.25, 1.5, 2].map(function (k) { var c = v.won * k, r = c * v.sale, n = r * m - v.spend; return '<tr' + (k === 1 ? ' class="hl"' : '') + '><td>' + N1(c) + (k === 1 ? T(" (you)", " (إنت)") : "") + '</td><td>' + E(div(v.spend, c)) + '</td><td>' + X(div(r, v.spend)) + '</td><td><span class="pill ' + (n >= 0 ? "good" : "bad") + '">' + E(n) + '</span></td><td>' + E(r * rep * m - v.spend) + '</td></tr>'; }).join("");
+      return {
+        cls: ok(net) ? (net >= 0 ? "good" : "bad") : "",
+        k: T("What your ads return", "إعلاناتك بترجع كام"),
+        be: [[X(roas), T("ROAS on the first sale", "العائد من أول بيعة"), T("revenue ÷ ad spend", "الإيراد ÷ الصرف")], [E(net), T("profit after ads", "الربح بعد الإعلانات"), T("first sale only", "أول بيعة بس")], [rep > 1 ? X(div(ltv, v.spend)) : "–", T("lifetime ROAS", "العائد على طول عمر العميل"), rep > 1 ? N1(rep) + T(" purchases per client", " مرات شراء للعميل") : T("add purchases per client", "اكتب عدد مرات الشراء")]],
+        status: !ok(net) ? "–" : net >= 0 ? "✓ " + T("Ads pay for themselves on the first sale", "الإعلانات بترجع تكلفتها من أول بيعة") : (rep > 1 && lnet >= 0 ? "✕ " + T("Loss on the first sale, profit over the client's lifetime", "خسارة في أول بيعة، وربح على طول عمر العميل") : "✕ " + T("Ads cost more than the profit they bring", "الإعلانات بتكلف أكتر من الربح اللي بترجعه")),
+        tiles: [[T("Revenue", "الإيراد"), E(rev), T("first sale", "أول بيعة")], [T("Cost per new client", "تكلفة العميل الجديد"), E(div(v.spend, v.won)), ""], [T("ROI", "العائد على الاستثمار ROI"), P(roi), T("profit ÷ ad spend", "الربح ÷ الصرف"), "accent"], [T("Lifetime profit after ads", "الربح على طول عمر العميل"), E(lnet), "", "cool"], [T("Break-even ROAS", "عائد التعادل"), X(div(1, m)), ""]],
+        body: '<div class="card table-card" style="margin-bottom:20px"><div class="table-head"><div><h2>' + T("Where the money goes", "الفلوس بتروح فين") + '</h2><p class="sub" style="margin:0">' + T("From revenue to profit, first sale only.", "من الإيراد للربح، أول بيعة بس.") + '</p></div></div><div class="waterfall">' + wf + '</div></div>' +
+          '<div class="card table-card"><div class="table-head"><div><h2>' + T("Profit at different numbers of clients", "الربح عند أعداد مختلفة من العملاء") + '</h2><p class="sub" style="margin:0">' + T("Same ad spend.", "بنفس الصرف.") + '</p></div></div><div class="scroll"><table style="min-width:620px"><thead><tr><th>' + T("New clients", "عملاء جدد") + '</th><th>' + T("Cost per client", "تكلفة العميل") + '</th><th>ROAS</th><th>' + T("Profit after ads", "الربح بعد الإعلانات") + '</th><th>' + T("Lifetime profit", "الربح على طول") + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>'
+      };
+    } },
+
+  { id: "lead-value", h: ["Lead", "Value"], ha: ["قيمة", "الـ Lead"], nav: ["Lead Value", "قيمة الـ Lead"],
+    p: ["Every lead is worth money before it buys. Know how much, so your team treats every lead like cash.", "كل Lead ليه قيمة حتى قبل ما يشتري. اعرف قيمته علشان فريقك يتعامل مع كل Lead كأنه فلوس."],
+    def: { sale: 8000, close: 4, margin: 40, rep: 2, leads: 600 },
+    steps: [
+      [["One sale", "البيعة الواحدة"], ["", ""], [["sale", ["Average sale value", "متوسط قيمة البيعة"], "EGP"], ["margin", ["Profit margin before ads", "هامش الربح قبل الإعلانات"], "%"], ["rep", ["Purchases per client (lifetime)", "عدد مرات الشراء للعميل (على طول)"], "n"]]],
+      [["Your leads", "الـ Leads بتاعتك"], ["", ""], [["close", ["Leads that become clients", "نسبة الـ Leads اللي بتبقى عملاء"], "%"], ["leads", ["Leads per month", "عدد الـ Leads في الشهر"], "n"]]]
+    ],
+    calc: function (v) {
+      var rpl = v.sale * v.close / 100, ppl = rpl * v.margin / 100, rep = v.rep > 0 ? v.rep : 1;
+      var rows = [0.5, 1, 1.25, 1.5, 2].map(function (k) { var c = v.close * k, r = v.sale * c / 100; return '<tr' + (k === 1 ? ' class="hl"' : '') + '><td>' + P(c) + (k === 1 ? T(" (now)", " (دلوقتي)") : "") + '</td><td>' + E(r) + '</td><td>' + E(r * v.margin / 100) + '</td><td>' + E(r * v.leads) + '</td><td>' + (k === 1 ? "–" : '<span class="pill ' + (k > 1 ? "good" : "bad") + '">' + (k > 1 ? "+" : "−") + E(Math.abs(r - rpl) * v.leads) + '</span>') + '</td></tr>'; }).join("");
+      return {
+        cls: "good",
+        k: T("Every lead is worth", "كل Lead بيساوي"),
+        be: [[E(rpl), T("revenue per lead", "إيراد الـ Lead"), T("sale × close rate", "البيعة × نسبة الإغلاق")], [E(ppl), T("profit per lead", "ربح الـ Lead"), T("before ads", "قبل الإعلانات")], [E(ppl * rep), T("lifetime profit per lead", "ربح الـ Lead على طول"), N1(rep) + T(" purchases", " مرات شراء")]],
+        status: "✓ " + T("A lead that waits a day for a reply loses value. Answer fast.", "الـ Lead اللي بيستنى يوم علشان حد يرد عليه بيخسر قيمته. رد بسرعة."),
+        tiles: [[T("Monthly revenue from leads", "الإيراد الشهري من الـ Leads"), E(rpl * v.leads), "", "cool"], [T("Monthly profit from leads", "الربح الشهري من الـ Leads"), E(ppl * v.leads), "", "accent"], [T("Leads per client", "Leads لكل عميل"), N1(div(100, v.close)), ""]],
+        body: '<div class="lgtip">💡 ' + T("A lost or ignored lead costs you about <b>" + E(rpl) + "</b> in sales. Ten missed leads a month = " + E(rpl * 10) + ".", "الـ Lead اللي بيضيع أو محدش بيرد عليه بيخسرك حوالي <b>" + E(rpl) + "</b> مبيعات. عشرة Leads ضايعة في الشهر = " + E(rpl * 10) + ".") + '</div>' +
+          '<div class="card table-card"><div class="table-head"><div><h2>' + T("Lead value at every close rate", "قيمة الـ Lead عند كل نسبة إغلاق") + '</h2><p class="sub" style="margin:0">' + T("Better follow-up makes every lead worth more.", "متابعة أحسن بتخلي كل Lead يساوي أكتر.") + '</p></div></div><div class="scroll"><table style="min-width:620px"><thead><tr><th>' + T("Close rate", "نسبة الإغلاق") + '</th><th>' + T("Revenue per lead", "إيراد الـ Lead") + '</th><th>' + T("Profit per lead", "ربح الـ Lead") + '</th><th>' + T("Monthly revenue", "الإيراد الشهري") + '</th><th>' + T("vs now", "مقارنة بدلوقتي") + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>'
+      };
+    } },
+
+  { id: "lead-quality", h: ["Lead", "Quality"], ha: ["جودة", "الـ Leads"], nav: ["Lead Quality", "جودة الـ Leads"],
+    p: ["Not every lead is real. See your true cost per real lead and how much of your budget went to junk.", "مش كل Lead حقيقي. اعرف التكلفة الحقيقية للـ Lead الجاد، وقد إيه من ميزانيتك راح على Leads مش مفيدة."],
+    def: { spend: 30000, leads: 600, fake: 90, unr: 120, nfit: 90 },
+    steps: [
+      [["Your ads", "إعلاناتك"], ["From Ads Manager.", "من Ads Manager."], [["spend", ["Ad spend", "الصرف على الإعلانات"], "EGP"], ["leads", ["Total leads", "إجمالي الـ Leads"], "n"]]],
+      [["Sort your leads", "صنّف الـ Leads"], ["Count them from your sheet or CRM.", "عدّهم من الشيت أو الـ CRM."], [["fake", ["Fake / spam", "وهمي / سبام"], "n"], ["unr", ["Wrong number / never answered", "رقم غلط / ما ردش خالص"], "n"], ["nfit", ["Not interested / not a fit", "مش مهتم / مش مناسب"], "n"]]]
+    ],
+    calc: function (v) {
+      var bad = (v.fake || 0) + (v.unr || 0) + (v.nfit || 0), real = Math.max(0, v.leads - bad), q = div(real, v.leads) * 100, waste = v.spend * div(bad, v.leads);
+      var parts = [[T("Real leads", "Leads حقيقية"), real, "#4cd29a"], [T("Fake / spam", "وهمي / سبام"), v.fake || 0, "var(--bad)"], [T("Wrong number / no answer", "رقم غلط / ما ردش"), v.unr || 0, "var(--orange)"], [T("Not interested / not a fit", "مش مهتم / مش مناسب"), v.nfit || 0, "#9a8cf0"]];
+      var bars = parts.map(function (r) { return '<div class="wf-row"><span class="lbl">' + r[0] + '</span><div class="wf-track"><span style="left:0;width:' + Math.max(r[1] ? 1 : 0, div(r[1], v.leads) * 100) + '%;background:' + r[2] + '"></span></div><span class="val">' + N0(r[1]) + " · " + P(div(r[1], v.leads) * 100) + '</span></div>'; }).join("");
+      var fixes = [];
+      if (div(v.fake || 0, v.leads) > 0.1) fixes.push(T("<b>Many fake leads:</b> switch the form to “More volume → Higher intent”, add a question only real buyers can answer, and check placements (Audience Network often brings spam).", "<b>Leads وهمية كتير:</b> غيّر الفورم لـ “Higher intent”، زوّد سؤال مايجاوبش عليه غير المهتم فعلاً، وراجع أماكن الظهور (Audience Network غالباً بيجيب سبام)."));
+      if (div(v.unr || 0, v.leads) > 0.1) fixes.push(T("<b>Many don't answer:</b> call within 5 minutes, send a WhatsApp right after the form, and try again at a different time of day.", "<b>كتير مش بيردوا:</b> اتصل خلال 5 دقايق، ابعت واتساب على طول بعد الفورم، وجرب تاني في وقت مختلف من اليوم."));
+      if (div(v.nfit || 0, v.leads) > 0.1) fixes.push(T("<b>Many aren't a fit:</b> make the ad clearer about price, area and who it's for, so the wrong people don't fill the form.", "<b>كتير مش مناسبين:</b> وضّح في الإعلان السعر والمنطقة والخدمة لمين، علشان الناس الغلط ماتملاش الفورم."));
+      return {
+        cls: ok(q) ? (q >= 60 ? "good" : "bad") : "",
+        k: T("Your true cost per real lead", "التكلفة الحقيقية للـ Lead الجاد"),
+        be: [[E(div(v.spend, real)), T("true cost per real lead", "تكلفة الـ Lead الجاد"), T("ad spend ÷ real leads", "الصرف ÷ الـ Leads الحقيقية")], [E(div(v.spend, v.leads)), T("cost per lead in Ads Manager", "تكلفة الـ Lead في Ads Manager"), T("what the dashboard shows", "اللي الداشبورد بيقوله")], [P(q), T("lead quality", "جودة الـ Leads"), N0(real) + T(" real out of ", " حقيقي من ") + N0(v.leads)]],
+        status: !ok(q) ? "–" : q >= 60 ? "✓ " + T("Good lead quality", "جودة Leads كويسة") : "✕ " + T(E(waste) + " of your budget went to junk leads", E(waste) + " من ميزانيتك راحت على Leads مش مفيدة"),
+        tiles: [[T("Spend on junk leads", "صرف على Leads مش مفيدة"), E(waste), P(div(bad, v.leads) * 100) + T(" of leads", " من الـ Leads"), "accent"], [T("Real leads", "Leads حقيقية"), N0(real), "", "cool"]],
+        body: '<div class="card table-card" style="margin-bottom:20px"><div class="table-head"><div><h2>' + T("What your leads really are", "الـ Leads بتاعتك عبارة عن إيه") + '</h2></div></div><div class="waterfall">' + bars + '</div></div>' +
+          (fixes.length ? '<div class="card"><h2>' + T("How to fix it", "إزاي تصلحها") + '</h2><p class="sub">' + T("Based on your numbers.", "حسب أرقامك.") + '</p>' + fixes.map(function (f) { return '<p class="hint" style="font-size:13.5px;margin:0 0 10px">' + f + '</p>'; }).join("") + '</div>' : "")
+      };
+    } },
+
+  { id: "what-if", h: ["What", "If?"], ha: ["لو", "حسّنا؟"], nav: ["What If?", "لو حسّنا؟"],
+    p: ["Same ad budget, different results. See which improvement brings you the most new clients and revenue.", "بنفس ميزانية الإعلانات، نتايج مختلفة. شوف أنهي تحسين هيجيب لك عملاء وإيراد أكتر."],
+    def: { spend: 30000, cpl: 50, close: 4, sale: 8000, dcpl: 20, dclose: 1, dsale: 10 },
+    steps: [
+      [["Today", "النهارده"], ["Your numbers now.", "أرقامك دلوقتي."], [["spend", ["Monthly ad spend", "الصرف الشهري"], "EGP"], ["cpl", ["Cost per lead", "تكلفة الـ Lead"], "EGP"], ["close", ["Leads that become clients", "نسبة الـ Leads اللي بتبقى عملاء"], "%"], ["sale", ["Average sale value", "متوسط قيمة البيعة"], "EGP"]]],
+      [["The changes", "التحسينات"], ["What you think you can improve.", "اللي تتوقع تقدر تحسنه."], [["dcpl", ["Lower cost per lead by", "تقليل تكلفة الـ Lead بنسبة"], "%"], ["dclose", ["Raise close rate by (points)", "زيادة نسبة الإغلاق بـ (نقاط)"], "pts"], ["dsale", ["Raise average sale by", "زيادة متوسط البيعة بنسبة"], "%"]]]
+    ],
+    hint: ["<b>Points:</b> going from 4% to 5% close rate = 1 point.", "<b>نقاط:</b> من 4% لـ 5% نسبة إغلاق = نقطة واحدة."],
+    calc: function (v) {
+      function run(cpl, cl, sa) { var l = v.spend / cpl, c = l * cl / 100; return { l: l, c: c, r: c * sa }; }
+      var base = run(v.cpl, v.close, v.sale), A = run(v.cpl * (1 - (v.dcpl || 0) / 100), v.close, v.sale), B = run(v.cpl, v.close + (v.dclose || 0), v.sale), C = run(v.cpl, v.close, v.sale * (1 + (v.dsale || 0) / 100)), ALL = run(v.cpl * (1 - (v.dcpl || 0) / 100), v.close + (v.dclose || 0), v.sale * (1 + (v.dsale || 0) / 100));
+      var lv = [[T("Cheaper leads", "Leads أرخص"), T("cost per lead −", "تكلفة الـ Lead −") + P(v.dcpl), A, v.dcpl], [T("Better closing", "إغلاق أفضل"), T("close rate +", "نسبة الإغلاق +") + N1(v.dclose) + T(" pts", " نقطة"), B, v.dclose], [T("Bigger average sale", "بيعة أكبر"), T("average sale +", "متوسط البيعة +") + P(v.dsale), C, v.dsale]].filter(function (x) { return x[3]; });
+      var best = lv.slice().sort(function (a, b) { return b[2].r - a[2].r; })[0];
+      var acts = lv.map(function (x) { return '<div class="act static"><div><b>' + x[0] + '</b><small>' + x[1] + '</small></div><div class="imp"><strong>+' + E(x[2].r - base.r) + '</strong><small>+' + N1(x[2].c - base.c) + T(" clients", " عميل") + '</small></div></div>'; }).join("");
+      var mx = Math.max(base.r, ALL.r, 1);
+      var bars = [[T("Today", "النهارده"), base, "#a9a3a4"]].concat(lv.map(function (x, i) { return [x[0], x[2], ["var(--moonstone)", "#4cd29a", "#9a8cf0"][i]]; })).concat(lv.length > 1 ? [[T("All together", "كلهم مع بعض"), ALL, "var(--orange)"]] : []).map(function (r, i, a) { return '<div class="wf-row' + (i === a.length - 1 && lv.length > 1 ? " total" : "") + '"><span class="lbl">' + r[0] + '</span><div class="wf-track"><span style="left:0;width:' + r[1].r / mx * 100 + '%;background:' + r[2] + '"></span></div><span class="val">' + E(r[1].r) + '</span></div>'; }).join("");
+      return {
+        cls: lv.length ? "good" : "",
+        k: T("With every change together", "مع كل التحسينات مع بعض"),
+        be: [[E(ALL.r), T("monthly revenue", "الإيراد الشهري"), T("now ", "دلوقتي ") + E(base.r)], [N1(ALL.c), T("new clients", "عملاء جدد"), T("now ", "دلوقتي ") + N1(base.c)], [X(div(ALL.r, v.spend)), "ROAS", T("now ", "دلوقتي ") + X(div(base.r, v.spend))]],
+        status: best ? "✓ " + T("Best lever: " + best[0].toLowerCase() + " (+" + E(best[2].r - base.r) + " a month)", "أهم حاجة: " + best[0] + " (+" + E(best[2].r - base.r) + " في الشهر)") : T("Put a number in one of the changes", "اكتب رقم في واحد من التحسينات"),
+        tiles: [[T("Leads now", "الـ Leads دلوقتي"), N0(base.l), ""], [T("Cost per client now", "تكلفة العميل دلوقتي"), E(div(v.spend, base.c)), ""], [T("Cost per client after", "تكلفة العميل بعد"), E(div(v.spend, ALL.c)), "", "cool"], [T("Extra revenue a month", "إيراد زيادة في الشهر"), E(ALL.r - base.r), "", "accent"]],
+        body: '<div class="card" style="margin-bottom:20px"><h2>' + T("Each change on its own", "كل تحسين لوحده") + '</h2><p class="sub">' + T("Same ad budget.", "بنفس ميزانية الإعلانات.") + '</p><div class="actions">' + acts + '</div></div>' +
+          '<div class="card table-card"><div class="table-head"><div><h2>' + T("Monthly revenue", "الإيراد الشهري") + '</h2></div></div><div class="waterfall">' + bars + '</div></div>'
+      };
+    } },
+
+  { id: "payback-ltv", h: ["Payback &", "Lifetime Value"], ha: ["استرداد التكلفة", "وقيمة العميل"], nav: ["Payback & LTV", "الاسترداد وقيمة العميل"],
+    p: ["For monthly services and subscriptions: how fast you earn back what a client cost you, and what a client is worth over time.", "للخدمات الشهرية والاشتراكات: في قد إيه بترجع تكلفة جلب العميل، والعميل يساوي كام على المدى الطويل."],
+    def: { cac: 1250, mrev: 2000, margin: 40, life: 12 },
+    steps: [
+      [["Getting a client", "جلب العميل"], ["", ""], [["cac", ["Cost to get one client", "تكلفة جلب عميل واحد"], "EGP"]]],
+      [["Keeping a client", "الاحتفاظ بالعميل"], ["", ""], [["mrev", ["Revenue per client per month", "الإيراد من العميل شهرياً"], "EGP"], ["margin", ["Profit margin", "هامش الربح"], "%"], ["life", ["Months a client stays", "عدد الشهور اللي بيكملها"], "mo"]]]
+    ],
+    calc: function (v) {
+      var mp = v.mrev * (ok(v.margin) ? v.margin / 100 : 1), pb = mp > 0 ? v.cac / mp : NaN, ltv = mp * v.life, ratio = div(ltv, v.cac);
+      var months = Math.min(24, Math.max(6, Math.ceil(ok(v.life) ? v.life : 12))), rows = "";
+      for (var i = 1; i <= months; i++) { var cum = mp * i - v.cac; rows += '<tr' + (i === Math.ceil(pb) ? ' class="hl"' : '') + '><td>' + T("Month ", "الشهر ") + i + '</td><td>' + E(mp * i) + '</td><td><span class="pill ' + (cum >= 0 ? "good" : "bad") + '">' + E(cum) + '</span></td></tr>'; }
+      return {
+        cls: ok(ratio) ? (ratio >= 3 ? "good" : ratio < 1 ? "bad" : "") : "",
+        k: T("You earn back the cost of a client in", "بترجع تكلفة العميل في"),
+        be: [[N1(pb), T("months to pay back", "شهر للاسترداد"), T("cost ÷ monthly profit", "التكلفة ÷ الربح الشهري")], [E(ltv), T("lifetime profit per client", "ربح العميل على طول"), N1(v.life) + T(" months", " شهر")], [X(ratio), T("lifetime value ÷ cost", "قيمة العميل ÷ تكلفته"), T("3× or more is healthy", "3 أضعاف أو أكتر يبقى كويس")]],
+        status: !ok(ratio) ? T("Add how long a client stays", "اكتب العميل بيكمل كام شهر") : ratio >= 3 ? "✓ " + T("Healthy: you can spend more to grow", "كويس: تقدر تصرف أكتر علشان تكبر") : ratio >= 1 ? "• " + T("Profitable, but thin. Lower the cost per client or keep clients longer.", "مربح بس الهامش قليل. قلل تكلفة العميل أو خليه يكمل أكتر.") : "✕ " + T("A client earns you less than it costs to get one", "العميل بيكسبك أقل من تكلفة جلبه"),
+        tiles: [[T("Profit per client per month", "ربح العميل شهرياً"), E(mp), "", "cool"], [T("Max cost per client for 3×", "أقصى تكلفة للعميل لـ 3 أضعاف"), E(ltv / 3), "", "accent"]],
+        body: '<div class="card table-card"><div class="table-head"><div><h2>' + T("Month by month", "شهر بشهر") + '</h2><p class="sub" style="margin:0">' + T("Profit from one client after paying back what it cost to get them.", "الربح من عميل واحد بعد ما ترجع تكلفة جلبه.") + '</p></div></div><div class="scroll"><table style="min-width:420px"><thead><tr><th>' + T("Month", "الشهر") + '</th><th>' + T("Profit so far", "الربح لحد دلوقتي") + '</th><th>' + T("After the cost to get them", "بعد تكلفة الجلب") + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>'
+      };
+    } }
+  ];
+
+  /* ---------- build the page ---------- */
+  var UNIT = { EGP: CUR, "%": "%", x: "×", n: "", pts: T("pts", "نقطة"), mo: T("months", "شهر") };
+  document.title = T("Scale Lab Lead-gen Tools", "أدوات Scale Lab لجلب العملاء");
+  document.getElementById("brandSmall").textContent = T("Lead-gen tools", "أدوات جلب العملاء");
+  document.getElementById("ecomTxt").textContent = T("E-commerce tools", "أدوات التجارة الإلكترونية");
+  document.getElementById("footA").textContent = T("© Scale Lab · Growth tools for lead generation brands", "© Scale Lab · أدوات نمو لبراندات جلب العملاء");
+  document.getElementById("footB").textContent = T("Estimates only. Check numbers against your real CRM and ads data.", "تقديرات فقط. راجع الأرقام مع بيانات الـ CRM والإعلانات الحقيقية.");
+  document.getElementById("nav").innerHTML = TOOLS.map(function (t) { return '<a href="#' + t.id + '" data-view="' + t.id + '">' + T(t.nav[0], t.nav[1]) + '</a>'; }).join("");
+  var KEY = "scalelab-leadgen-v1", ST = {};
+  try { ST = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {} }
+  document.getElementById("views").innerHTML = TOOLS.map(function (t) {
+    var h = AR ? t.ha : t.h;
+    var inputs = t.steps.map(function (s, si) {
+      var fs = s[2].map(function (f) { return '<div class="field"><label for="' + t.id + "-" + f[0] + '">' + esc(T(f[1][0], f[1][1])) + '</label><div class="in"><input id="' + t.id + "-" + f[0] + '" data-k="' + f[0] + '" type="number" min="0" step="any" inputmode="decimal">' + (UNIT[f[2]] ? '<span class="unit">' + UNIT[f[2]] + '</span>' : "") + '</div></div>'; });
+      var pairs = ""; for (var i = 0; i < fs.length; i += 2) pairs += '<div class="pair">' + fs[i] + (fs[i + 1] || "") + '</div>';
+      var sub = T(s[1][0], s[1][1]);
+      return '<div class="step"' + (si === 0 ? ' style="margin-top:0;padding-top:0;border-top:0"' : "") + '><span class="step-n">' + (si + 1) + '</span><div><h2>' + esc(T(s[0][0], s[0][1])) + '</h2>' + (sub ? '<p class="sub">' + esc(sub) + '</p>' : "") + '</div></div>' + pairs;
+    }).join("") + (t.hint ? '<p class="hint">' + T(t.hint[0], t.hint[1]) + '</p>' : "");
+    return '<main class="wrap view" id="' + t.id + '" hidden><section class="hero"><div><p class="lg-sec">' + T("Lead generation", "جلب العملاء") + '</p><h1>' + h[0] + ' <em>' + h[1] + '</em></h1><p>' + esc(T(t.p[0], t.p[1])) + '</p></div><div class="hero-actions"><button class="btn" type="button" data-reset="' + t.id + '">' + T("Reset example", "رجّع المثال") + '</button><button class="btn" type="button" data-clear="' + t.id + '">' + T("Clear", "امسح") + '</button><button class="btn primary" type="button" data-copy="' + t.id + '">' + T("Copy results", "انسخ النتايج") + '</button></div></section>' +
+      '<div class="grid"><aside class="card inputs" aria-label="Inputs">' + inputs + '</aside><section aria-label="Results" class="res"></section></div></main>';
+  }).join("");
+
+  function vals(t) { var o = {}; Object.keys(t.def).forEach(function (k) { var x = (ST[t.id] || {})[k]; o[k] = x === "" || x == null ? (ST[t.id] ? NaN : t.def[k]) : Number(x); }); return o; }
+  function fill(t) { var v = vals(t); Object.keys(v).forEach(function (k) { var el = document.getElementById(t.id + "-" + k); if (el) el.value = ok(v[k]) ? v[k] : ""; }); }
+  function draw(t) {
+    var v = vals(t), r = t.calc(v), box = document.querySelector("#" + t.id + " .res");
+    box.innerHTML = '<div class="answer ' + r.cls + '"><div class="answer-k">' + r.k + '</div><div class="be-grid">' + r.be.map(function (b) { return '<div class="be-item"><div class="be-v">' + b[0] + '</div><div class="be-l">' + b[1] + '</div><div class="be-n">' + (b[2] || "") + '</div></div>'; }).join("") + '</div><div class="status">' + r.status + '</div></div>' +
+      '<div class="tiles">' + r.tiles.map(function (x) { return '<div class="tile ' + (x[3] || "") + '"><div class="k">' + x[0] + '</div><div class="v">' + x[1] + '</div><div class="n">' + (x[2] || "") + '</div></div>'; }).join("") + '</div>' + r.body;
+  }
+  TOOLS.forEach(function (t) {
+    fill(t); draw(t);
+    document.querySelectorAll("#" + t.id + " input[data-k]").forEach(function (inp) {
+      inp.addEventListener("input", function () { ST[t.id] = ST[t.id] || {}; document.querySelectorAll("#" + t.id + " input[data-k]").forEach(function (i) { ST[t.id][i.getAttribute("data-k")] = i.value; }); save(); draw(t); });
+    });
+  });
+  function tool(id) { for (var i = 0; i < TOOLS.length; i++) if (TOOLS[i].id === id) return TOOLS[i]; }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-reset],[data-clear],[data-copy]"); if (!b) return;
+    var id = b.getAttribute("data-reset") || b.getAttribute("data-clear") || b.getAttribute("data-copy"), t = tool(id);
+    if (b.hasAttribute("data-reset")) { delete ST[id]; save(); fill(t); draw(t); toast(T("Example restored", "رجّعنا المثال")); }
+    else if (b.hasAttribute("data-clear")) { ST[id] = {}; Object.keys(t.def).forEach(function (k) { ST[id][k] = ""; }); save(); fill(t); draw(t); toast(T("Cleared. Type your numbers", "اتمسح. اكتب أرقامك")); }
+    else {
+      var m = document.getElementById(id), lines = ["Scale Lab · " + T(t.nav[0], t.nav[1])];
+      m.querySelectorAll(".field").forEach(function (f) { var i = f.querySelector("input"); if (i.value !== "") lines.push(f.querySelector("label").textContent + ": " + i.value); });
+      lines.push("");
+      m.querySelectorAll(".be-item, .tile").forEach(function (x) { var a = x.querySelector(".be-l, .k"), c = x.querySelector(".be-v, .v"); lines.push(a.textContent + ": " + c.textContent); });
+      lines.push(m.querySelector(".status").textContent);
+      try { navigator.clipboard.writeText(lines.join("\n")).then(function () { toast(T("Results copied", "اتنسخت النتايج")); }, function () { toast(T("Copy was blocked by the browser", "المتصفح منع النسخ")); }); } catch (x) { toast(T("Copy was blocked by the browser", "المتصفح منع النسخ")); }
+    }
+  });
+  var views = TOOLS.map(function (t) { return t.id; });
+  function route() { var h = (location.hash || "").replace("#", ""); if (views.indexOf(h) < 0) h = views[0]; views.forEach(function (v) { document.getElementById(v).hidden = v !== h; }); document.querySelectorAll("nav a[data-view]").forEach(function (a) { a.classList.toggle("active", a.getAttribute("data-view") === h); }); }
+  window.addEventListener("hashchange", function () { route(); window.scrollTo(0, 0); });
+  route();
+  // language button (same setting as the e-commerce tools)
+  var top = document.querySelector(".top-inner"), lb = document.createElement("button");
+  lb.type = "button"; lb.className = "lang-btn"; lb.textContent = AR ? "English" : "العربية";
+  lb.addEventListener("click", function () { try { localStorage.setItem(LKEY, AR ? "en" : "ar"); } catch (e) {} location.reload(); });
+  top.insertBefore(lb, document.getElementById("nav"));
+  var tId; function toast(msg) { var el = document.getElementById("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(tId); tId = setTimeout(function () { el.classList.remove("show"); }, 2000); }
+})();
+</script>
+<script>
+(function () {
+  // "Save as PDF" on every tool: prints only the open tool (inputs + results)
+  var ar = document.documentElement.dir === "rtl";
+  function add() {
+    document.querySelectorAll(".view .hero-actions").forEach(function (box) {
+      if (box.querySelector("[data-pdf]")) return;
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "btn"; b.setAttribute("data-pdf", "1");
+      b.textContent = ar ? "⬇ حفظ PDF" : "⬇ Save as PDF";
+      b.addEventListener("click", function () {
+        var v = box.closest(".view"), h = v.querySelector(".hero h1"), t0 = document.title;
+        var d = v.querySelector(".pdf-date"); if (!d) { d = document.createElement("div"); d.className = "pdf-date"; v.querySelector(".hero > div").appendChild(d); }
+        d.textContent = (ar ? "تاريخ: " : "Date: ") + new Date().toLocaleDateString(ar ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
+        document.title = "Scale Lab - " + (h ? h.textContent.replace(/\s+/g, " ").trim() : "Tool");
+        setTimeout(function () { window.print(); document.title = t0; }, 50);
+      });
+      box.insertBefore(b, box.lastElementChild);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
+  window.addEventListener("load", add);
+})();
+</script>
+</body>
+</html>

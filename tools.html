@@ -363,6 +363,25 @@ html[dir="rtl"] .field label b, html[dir="rtl"] .hint b { font-weight: 600; }
 .mini .mv.b { color: var(--moonstone); } .mini .mv.w { color: var(--bad); }
 .mini .mn { font-size: 11px; color: var(--muted); min-height: 14px; }
 .mini svg { width: 100%; height: auto; display: block; margin-top: 2px; }
+/* Save as PDF (print) */
+@media print {
+  @page { size: A4; margin: 10mm; }
+  html, body { background: #231F20 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .top nav, .lang-btn, .toolswitch, .hero-actions, footer, .toast, .add-btn, .icon-btn { display: none !important; }
+  .top { position: static !important; border: 0 !important; }
+  .view[hidden] { display: none !important; }
+  .grid { grid-template-columns: 1fr !important; gap: 14px !important; }
+  .inputs { position: static !important; break-inside: auto !important; order: 2; }
+  .grid > section { order: 1; }
+  .card, .answer, .tile, .be-item, .table-card { break-inside: avoid; }
+  .scroll { overflow: visible !important; }
+  table { min-width: 0 !important; }
+  th, td { padding: 6px 8px !important; font-size: 11px !important; }
+  .wrap { max-width: none !important; padding: 0 !important; }
+  .hero { padding: 6px 0 12px !important; }
+}
+.pdf-date { display: none; }
+@media print { .pdf-date { display: block; color: var(--muted); font-size: 12px; margin-top: 6px; } }
 </style>
 </head>
 <body>
@@ -372,6 +391,7 @@ html[dir="rtl"] .field label b, html[dir="rtl"] .hint b { font-weight: 600; }
       <img src="logo.png" alt="Scale Lab fox logo">
       <span>Scale Lab<small>Growth tools</small></span>
     </a>
+    <a class="toolswitch" href="lead-tools.html" style="display:inline-flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px">🎯 <span>Lead-gen tools</span></a>
     <nav aria-label="Tools">
       <a href="#financial-modeling" data-view="financial-modeling">Financial Modeling</a>
       <a href="#project-break-even" data-view="project-break-even">Project Break-even</a>
@@ -3444,6 +3464,30 @@ html[dir="rtl"] .field label b, html[dir="rtl"] .hint b { font-weight: 600; }
     });
   });
   mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTR });
+})();
+</script>
+<script>
+(function () {
+  // "Save as PDF" on every tool: prints only the open tool (inputs + results)
+  var ar = document.documentElement.dir === "rtl";
+  function add() {
+    document.querySelectorAll(".view .hero-actions").forEach(function (box) {
+      if (box.querySelector("[data-pdf]")) return;
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "btn"; b.setAttribute("data-pdf", "1");
+      b.textContent = ar ? "⬇ حفظ PDF" : "⬇ Save as PDF";
+      b.addEventListener("click", function () {
+        var v = box.closest(".view"), h = v.querySelector(".hero h1"), t0 = document.title;
+        var d = v.querySelector(".pdf-date"); if (!d) { d = document.createElement("div"); d.className = "pdf-date"; v.querySelector(".hero > div").appendChild(d); }
+        d.textContent = (ar ? "تاريخ: " : "Date: ") + new Date().toLocaleDateString(ar ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
+        document.title = "Scale Lab - " + (h ? h.textContent.replace(/\s+/g, " ").trim() : "Tool");
+        setTimeout(function () { window.print(); document.title = t0; }, 50);
+      });
+      box.insertBefore(b, box.lastElementChild);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
+  window.addEventListener("load", add);
 })();
 </script>
 </body>
