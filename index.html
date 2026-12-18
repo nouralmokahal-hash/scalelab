@@ -1392,7 +1392,7 @@ function taskRow(t,opt={}){
   const due=t.type==='shoot'&&t.shootDate&&t.stage==='sch'?`Shoot ${fmtD(t.shootDate)}`:(sDue(t)&&isActive(t)?`Stage due ${fmtDT(sDue(t))}`:(t.dueDate?`${t.startDate?fmtD(t.startDate)+' → ':'Due '}${fmtD(t.dueDate)}`:''));
   return `<div class="trow" data-a="openTask" data-id="${t.id}">${maskEl(WF[t.type].mask)}
    <div class="sp" style="min-width:0"><div class="cliTag">${esc(cname(t.clientId))}</div><div class="tt">${esc(t.title)}${t.quantity>1?` <span class="muted small">×${t.quantity}</span>`:''}</div>
-   <div class="meta row" style="gap:8px;margin-top:3px">${isSplit(t)&&isActive(t)?`<span class="chip">🎬 ${reelsOf(t).filter(reelDone).length}/${reelsOf(t).length} delivered</span>`:stChip(t)}<span>${esc(WF[t.type].n)}${due?' · '+due:''}</span></div>${isSplit(t)&&isActive(t)?reelBar(t,true):''}</div>
+   <div class="meta row" style="gap:8px;margin-top:3px">${isSplit(t)&&isActive(t)?`<span class="chip">🎬 ${reelsOf(t).filter(reelDone).length}/${reelsOf(t).length} delivered</span>`:stChip(t)}<span>${esc(WF[t.type].n)}${due?' · '+due:''}</span>${ptStage(t).k==='you'&&isActive(t)?'<span class="sbadge s-wait">Waiting on client</span>':''}</div>${(n=>n?`<div class="tiny" style="margin-top:3px;color:#9A5A12">➜ Next: ${esc(n)}</div>`:'')(nextOf(t))}${isSplit(t)&&isActive(t)?reelBar(t,true):''}</div>
    ${isStuck(t)&&!isSplit(t)?`<span class="chip red" title="In this stage for ${fmtH(inStage(t))}">Stuck · ${fmtH(inStage(t))} in this stage</span>`:''}${isOver(t)?'<span class="chip red">Overdue</span>':''}
    ${t.revisions?`<span class="chip ${t.extraRevs?'red':'or'} hide-m">Client revisions ${t.extraRevs?'2 + '+t.extraRevs+' extra':t.revisions+'/2'}</span>`:''}${t.extraReq?'<span class="chip red hide-m">Extra revision requested</span>':''}
    ${nowRowEl(t)}${opt.noAv?'':`<span class="avs">${a.map(id=>av(id)).join('')}</span>`}</div>`}
@@ -1422,6 +1422,21 @@ function foldBar(key,title,html,open0){if(!html)return '';const o=FOLD[key]!=nul
 /* 7) back to top */
 (function(){const b=document.createElement('button');b.id='toTop';b.title='Back to top';b.setAttribute('aria-label','Back to top');b.textContent='↑';b.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});const add=()=>document.body&&!document.getElementById('toTop')&&document.body.appendChild(b);if(document.body)add();else document.addEventListener('DOMContentLoaded',add);
   window.addEventListener('scroll',()=>{if(window.PORTAL)return;b.classList.toggle('on',window.scrollY>900)},{passive:true})})();
+/* ===================== PRODUCTION (Phase 4): next step, step deadlines ===================== */
+/* each reel step has a time limit in working days (Settings → Per-stage limits → Reel overrides it) */
+const RLIM={sc:2,ia:1,ca:2,ed:2,iv:1,cv:2,rs:1};
+function reelLimitDays(r){const st=S.settings.main||{};const o=(st.stuck||{})['reel:'+(RS_MAP[r.st]||r.st)];return o!=null&&o!==''?Number(o):(RLIM[r.st]||0)}
+function reelDue(r){const lim=reelLimitDays(r);if(!r.stAt||!lim||reelDone(r)||r.st==='ws')return 0;return addWork(r.stAt,lim*DAYH*36e5).getTime()}
+function reelLate(r){const d=reelDue(r);return d&&Date.now()>d?Math.max(1,Math.ceil(workMs(d,Date.now())/(DAYH*36e5))):0}
+function reelLateChip(r){const n=reelLate(r);if(n)return `<span class="chip red" title="This step was due ${fmtD(ymd(new Date(reelDue(r))))}">⏰ Late ${n}d</span>`;const d=reelDue(r);return d?`<span class="tiny muted" style="white-space:nowrap">due ${fmtD(ymd(new Date(d)))}</span>`:''}
+/* who does what next, in plain words */
+function nextOf(t){if(!isActive(t)||stageOf(t).final)return '';const nm=id=>{if(!id)return '';const p=(mname(id)||'').split(' ');return /\.$/.test(p[0])&&p[1]?p[0]+' '+p[1]:p[0]};
+  if(isSplit(t)){const R=reelsOf(t).filter(r=>!reelDone(r));if(!R.length)return 'Ready to schedule';const w=R.filter(r=>r.st!=='ws');if(!w.length)return 'Waiting for the shoot';
+    const lo=Math.min(...w.map(r=>RSI(r.st)));const G=w.filter(r=>RSI(r.st)===lo);const st=G[0].st;
+    if(RCLI.includes(st))return `Client to approve ${G.length} ${st==='ca'?'script':'video'}${G.length>1?'s':''} · ${nm(reelPerson(t,G[0]))||'AM'} follows up`;
+    const who=[...new Set(G.map(r=>nm(reelPerson(t,r))).filter(Boolean))].join(', ')||'Unassigned';return `${who} · ${reelAct(st,!!reelBackNote(G[0])).toLowerCase()} (${G.length} reel${G.length>1?'s':''})`}
+  const a=assignees(t).map(nm).filter(Boolean).join(', ')||'Unassigned';const n=stageOf(t).n||'';
+  if(/^Client (Approval|Presentation)/i.test(n))return `Client to approve · ${a} follows up`;return `${a} · ${stageAct(t)==='Open'?n.toLowerCase():stageAct(t).toLowerCase()}`}
 /* ===================== CLIENT HUB (Phase 3) ===================== */
 /* delivery per type: package target, delivered, extras on top (never hides a gap) */
 function delivTypes(cid,m){const d=delivery(cid,m);return d.rows.filter(r=>r.target||r.done||r.wip).map(r=>({k:r.k,u:WF[r.k]?.unit||r.k,t:r.target||0,dn:r.done||0,x:Math.max(0,(r.done||0)-(r.target||0)),wip:r.wip||0}))}
@@ -1484,8 +1499,8 @@ function stageAct(t){const n=(stageOf(t).n||'');if(/approv|review/i.test(n))retu
 /* everything that needs this person's action, as priority items */
 function workItems(pid){const T=today(),soon=addDays(T,2);const out=[];
   // reels: one line per batch and step
-  const G={};reelWait(pid).forEach(({t,r})=>{const back=!!reelBackNote(r);const k=t.id+'|'+r.st+'|'+(back?1:0);(G[k]=G[k]||{t,st:r.st,back,R:[]}).R.push(r)});
-  Object.values(G).forEach(g=>{const t=g.t,n=g.R.length;const appr=['ia','iv'].includes(g.st);const due=t.dueDate||'';const over=isOver(t);
+  const G={};reelWait(pid).forEach(({t,r})=>{const back=!!reelBackNote(r);const late=!!reelLate(r);const k=t.id+'|'+r.st+'|'+(back?1:0)+'|'+(late?1:0);(G[k]=G[k]||{t,st:r.st,back,late,R:[]}).R.push(r)});
+  Object.values(G).forEach(g=>{const t=g.t,n=g.R.length;const appr=['ia','iv'].includes(g.st);const due=t.dueDate||'';const over=isOver(t)||g.late;
     const cat=over?0:g.back?2:appr?3:(due&&due<=soon)?1:4;
     out.push({kind:'reel',t,cat,due,appr,back:g.back,act:reelAct(g.st,g.back),title:`${reelAct(g.st,g.back)} · ${n} reel${n>1?'s':''}`,sub:`Reel ${g.R.map(r=>r.n).sort((a,b)=>a-b).join(', ')}`,stage:RSN(g.st),rid:g.R[0].id,note:g.back?reelBackNote(g.R[0]):''})});
   // normal tasks
@@ -1679,13 +1694,13 @@ function vTasks(){
    ${fT?`<select data-ch="f" data-k="stage"><option value="">Any stage</option>${stages(fT).map(s=>`<option value="${s.k}" ${f.stage===s.k?'selected':''}>${esc(s.n)}</option>`).join('')}</select>`:''}
    <select data-ch="f" data-k="due">${[['','Any deadline'],['today','Due today or late'],['week','Due this week'],['month','Due this month'],['next','Due next month'],['none','No deadline']].map(([k,l])=>`<option value="${k}" ${f.due===k?'selected':''}>${l}</option>`).join('')}</select>
    <span class="sp"></span>
-   <div class="seg"><button class="${f.mode!=='board'&&f.mode!=='people'&&f.mode!=='track'?'on':''}" data-a="fmode" data-v="table">List</button><button class="${board?'on':''}" data-a="fmode" data-v="board">Board</button><button class="${f.mode==='people'?'on':''}" data-a="fmode" data-v="people">By person</button><button class="${f.mode==='track'?'on':''}" data-a="fmode" data-v="track">🎬 Reel tracker</button></div></div>
+   ${ME?`<button class="btn sm ${f.person===ME.id?'pri':''}" data-a="fMine" title="Show only my tasks">👤 Mine</button>`:''}<div class="seg"><button class="${f.mode!=='board'&&f.mode!=='people'&&f.mode!=='track'?'on':''}" data-a="fmode" data-v="table">List</button><button class="${board?'on':''}" data-a="fmode" data-v="board">Board</button><button class="${f.mode==='people'?'on':''}" data-a="fmode" data-v="people">By person</button><button class="${f.mode==='track'?'on':''}" data-a="fmode" data-v="track">🎬 Reel tracker</button></div></div>
    ${f.mode==='board'&&!fT?`<div class="banner info">Pick a task type to see its board.</div>`:''}
    ${f.mode==='track'?'':legend()}${f.mode==='track'?reelTrackHtml(ts):f.mode==='people'?peopleBoard(ts):board?(fT==='reel'?reelBoardHtml(ts):boardHtml(ts,fT)):tableHtml(ts)}`;
 }
 function tableHtml(ts){if(!ts.length)return `<div class="card">${empty('No tasks match these filters.','panda')}</div>`;
   return `<div class="card tw" style="padding:6px 10px">${canBulk()&&U.sel.size?bulkBar():''}<table><thead><tr>${canBulk()?`<th style="width:28px"><input type="checkbox" data-a="selAll" ${ts.length&&ts.every(t=>U.sel.has(t.id))?'checked':''}></th>`:''}<th>Task</th><th class="hide-m">Type</th><th>Stage</th><th>Who has it</th><th>Due</th><th class="hide-m">Alerts</th></tr></thead><tbody>
-  ${ts.map(t=>`<tr class="click" data-a="openTask" data-id="${t.id}">${canBulk()?`<td><input type="checkbox" data-a="sel" data-id="${t.id}" ${U.sel.has(t.id)?'checked':''}></td>`:''}<td><div class="row" style="flex-wrap:nowrap">${maskEl(WF[t.type].mask)}<div><div class="cliTag">${esc(cname(t.clientId))}</div><span style="font-weight:500">${esc(t.title)}</span>${t.quantity>1?` <span class="muted small">×${t.quantity}</span>`:''}${isSplit(t)?` <button class="btn sm ghost" style="padding:1px 8px" data-a="trTog" data-id="${t.id}">${(U.trOpen||{})[t.id]?'▾ Hide reels':'▸ '+reelsOf(t).length+' reels'}</button>${reelBar(t)}`:''}</div></div></td>
+  ${ts.map(t=>`<tr class="click" data-a="openTask" data-id="${t.id}">${canBulk()?`<td><input type="checkbox" data-a="sel" data-id="${t.id}" ${U.sel.has(t.id)?'checked':''}></td>`:''}<td><div class="row" style="flex-wrap:nowrap">${maskEl(WF[t.type].mask)}<div><div class="cliTag">${esc(cname(t.clientId))}</div><span style="font-weight:500">${esc(t.title)}</span>${t.quantity>1?` <span class="muted small">×${t.quantity}</span>`:''}${isSplit(t)?` <button class="btn sm ghost" style="padding:1px 8px" data-a="trTog" data-id="${t.id}">${(U.trOpen||{})[t.id]?'▾ Hide reels':'▸ '+reelsOf(t).length+' reels'}</button>${reelBar(t)}`:''}${(n=>n?`<div class="tiny" style="margin-top:3px;color:#9A5A12">➜ Next: ${esc(n)}</div>`:'')(nextOf(t))}</div></div></td>
   <td class="small hide-m">${esc(WF[t.type].n)}</td><td>${isSplit(t)&&isActive(t)?`<span class="chip">🎬 ${reelsOf(t).filter(reelDone).length}/${reelsOf(t).length} delivered</span>`:stChip(t)}</td>
   <td><span class="avs">${(isSplit(t)&&isActive(t)?reelWho(t):assignees(t)).map(id=>av(id)).join('')}</span></td><td class="small ${isOver(t)?'':'muted'}" style="${isOver(t)?'color:var(--red);font-weight:600':''}">${t.type==='shoot'&&t.shootDate?'📷 '+fmtD(t.shootDate):fmtD(t.dueDate)}</td>
   <td class="hide-m">${(on=>on.length?`<span class="chip" style="background:#E9F8EF;color:var(--green)">▶ ${on.map(id=>esc(mname(id).split(' ')[0])).join(', ')} on it</span> `:'')(assignees(t).filter(id=>{const n=nowOf(S.members[id]);return n&&n.t.id===t.id}))}${isStuck(t)&&!isSplit(t)?'<span class="chip red">Stuck</span> ':''}${t.revisions?`<span class="chip ${t.extraRevs?'red':'or'}">Client revisions ${t.extraRevs?(t.revisions-t.extraRevs)+' + '+t.extraRevs+' extra':t.revisions}</span>`:''}</td></tr>${isSplit(t)&&(U.trOpen||{})[t.id]?reelSubRows(t,canBulk()):''}`).join('')}</tbody></table></div>
@@ -3315,7 +3330,7 @@ const reelsOf=t=>(t&&t.reels)||[];
 const mkReels=(n,from)=>Array.from({length:Math.max(0,n)},(_,i)=>({id:nid('rl'),n:(from||0)+i+1,st:'sc',refs:[],log:[]}));
 const reelDone=r=>r.st==='rs'||r.st==='sd';
 const reelRole=r=>RST[RSI(r.st)][2];
-function reelPerson(t,r){const ro=reelRole(r);if(!ro)return '';const P=t.people||{};if(ro==='ve')return P.ve||P.reel||'';return P[ro]||''}
+function reelPerson(t,r){const ro=reelRole(r);if(!ro)return '';if(r['p_'+ro])return r['p_'+ro];const P=t.people||{};if(ro==='ve')return P.ve||P.reel||'';return P[ro]||''}
 function reelCan(t,r){if(READONLY||!ME||t.status==='cancelled'||t.status==='hold')return false;if(isMgr(ME)||isOwnerMe())return true;const ro=reelRole(r);if(!ro)return false;const p=reelPerson(t,r);return p?p===ME.id:has(ME,ro)}
 function reelEditTxt(t,r){if(READONLY||!ME)return false;if(isMgr(ME)||isOwnerMe())return true;const P=t.people||{};return ['sc','ia','ca'].includes(r.st)&&((P.cc?P.cc===ME.id:has(ME,'cc'))||(P.cst&&P.cst===ME.id))}
 function reelEditVid(t,r){if(READONLY||!ME)return false;if(isMgr(ME)||isOwnerMe())return true;const P=t.people||{};return ['ed','iv','cv'].includes(r.st)&&(reelPerson(t,{st:'ed'})===ME.id||P.cc===ME.id||P.reel===ME.id)}
@@ -3348,7 +3363,7 @@ function reelsBox(t){const R=reelsOf(t);const open=U.rlOpen||{};const cnt={};R.f
     const refs=(r.refs||[]).map((u,i)=>`<div class="row small" style="flex-wrap:nowrap;gap:6px;margin-bottom:4px"><a class="sp" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" href="${esc(safeUrl(u)||'#')}" target="_blank" rel="noopener">${esc(u)}</a>${et?`<button class="btn sm ghost" data-a="rlRefDel" data-t="${t.id}" data-r="${r.id}" data-i="${i}">✕</button>`:''}</div>`).join('');
     const lastNote=(r.log||[]).slice().reverse().find(x=>x.note);
     return `<div style="border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden">
-     <div class="row" style="flex-wrap:nowrap;gap:8px;padding:10px 12px;cursor:pointer;background:${o?'var(--soft)':'transparent'}" data-a="rlOpen" data-r="${r.id}"><b style="white-space:nowrap">🎬 Reel ${r.n}</b><span class="sp small muted" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.idea||r.rtype||'No idea yet')}</span>${r.cst==='changes'?'<span class="chip red">Client asked for changes</span>':''}<span class="chip" style="background:${st[3]}1A;color:${st[3]};white-space:nowrap">${esc(st[1])}</span><span class="tiny muted">${o?'▾':'▸'}</span></div>
+     <div class="row" style="flex-wrap:nowrap;gap:8px;padding:10px 12px;cursor:pointer;background:${o?'var(--soft)':'transparent'}" data-a="rlOpen" data-r="${r.id}"><b style="white-space:nowrap">🎬 Reel ${r.n}</b><span class="sp small muted" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.idea||r.rtype||'No idea yet')}</span>${r.cst==='changes'?'<span class="chip red">Client asked for changes</span>':''}${reelLateChip(r)}<span class="chip" style="background:${st[3]}1A;color:${st[3]};white-space:nowrap">${esc(st[1])}</span><span class="tiny muted">${o?'▾':'▸'}</span></div>
      ${o?`<div style="padding:12px;border-top:1px solid var(--line)">
       ${lastNote?`<div class="banner ${r.cst==='changes'?'warn':'info'}" style="margin-bottom:10px">💬 <b>${esc(lastNote.by?mname(lastNote.by):'Client')}</b>: ${esc(String(lastNote.note).replace(/^Client: /,''))}</div>`:''}
       <div class="grid g3" style="gap:8px">
@@ -3356,6 +3371,7 @@ function reelsBox(t){const R=reelsOf(t);const open=U.rlOpen||{};const cnt={};R.f
        <label class="f">Person on camera<input type="text" list="rlWho" value="${esc(r.who||'')}" placeholder="Name, or No person needed" data-ch="reelF" data-t="${t.id}" data-r="${r.id}" data-k="who" ${d}></label>
        <label class="f">Location<input type="text" list="rlLoc" value="${esc(r.loc||'')}" placeholder="e.g. Client office" data-ch="reelF" data-t="${t.id}" data-r="${r.id}" data-k="loc" ${d}></label>
       </div>
+      ${(()=>{const ro=reelRole(r);if(!ro||reelDone(r)||r.st==='ws')return '';const cur=reelPerson(t,r);const can=mgr;const L=members().filter(m=>has(m,ro)||m.id===cur);return `<label class="f">👤 Who does this step (${esc(ROLES[ro]||ro)})<select data-ch="reelWho" data-t="${t.id}" data-r="${r.id}" data-k="p_${ro}" ${can?'':'disabled'}><option value="">${esc('Same as the task'+((t.people||{})[ro]?' ('+mname((t.people||{})[ro])+')':''))}</option>${L.map(m=>`<option value="${m.id}" ${r['p_'+ro]===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>`})()}
       <label class="f">Idea / hook<input type="text" value="${esc(r.idea||'')}" placeholder="One line: what is this reel about?" data-ch="reelF" data-t="${t.id}" data-r="${r.id}" data-k="idea" ${d}></label>
       <label class="f">Script<textarea rows="6" placeholder="Scenes, voice-over, on-screen text, CTA…" data-ch="reelF" data-t="${t.id}" data-r="${r.id}" data-k="script" ${d}>${esc(r.script||'')}</textarea></label>
       <div class="f"><span>Reference links</span>${refs||'<div class="tiny muted" style="margin-bottom:4px">No references yet.</div>'}${et?`<div class="row" style="flex-wrap:nowrap;gap:6px"><input type="url" id="rlref_${r.id}" placeholder="https://… (TikTok, Instagram, YouTube…)"><button class="btn sm" data-a="rlRefAdd" data-t="${t.id}" data-r="${r.id}">+ Add</button></div>`:''}</div>
@@ -3400,11 +3416,11 @@ function reelBar(t,small){const R=reelsOf(t);if(!R.length)return '';const c=reel
   const txt=RST.filter(s=>c[s[0]]).map(s=>`<span style="color:${s[3]};white-space:nowrap">${c[s[0]]} ${esc(s[1].replace(/^\S+\s/,'').toLowerCase())}</span>`).join(' · ');
   return `<div style="margin-top:5px"><div style="display:flex;height:6px;border-radius:4px;overflow:hidden;background:var(--soft);max-width:340px">${seg}</div>${small?'':`<div class="tiny" style="margin-top:3px;line-height:1.5">${txt}</div>`}</div>`}
 const reelWho=t=>[...new Set(reelsOf(t).filter(r=>!reelDone(r)&&r.st!=='ws'&&!RCLI.includes(r.st)).map(r=>reelPerson(t,r)).filter(Boolean))];
-function reelSubRows(t,colspan){return reelsOf(t).map(r=>{const st=RST[RSI(r.st)];const p=reelPerson(t,r);return `<tr class="click" data-a="rlJump" data-t="${t.id}" data-r="${r.id}" style="background:var(--soft)">${colspan?'<td></td>':''}<td><div style="padding-left:34px" class="small"><b>Reel ${r.n}</b>${r.idea?' · '+esc(r.idea):''}${r.cst==='changes'?' <span class="chip red">Client asked for changes</span>':''}</div></td><td class="small hide-m muted">${esc(r.rtype||'')}</td><td><span class="chip" style="background:${st[3]}1A;color:${st[3]}">${esc(st[1])}</span></td><td>${p&&!reelDone(r)&&r.st!=='ws'?`<span class="avs">${av(p)}</span>`:''}</td><td class="small muted">${r.shootId&&S.tasks[r.shootId]&&r.st==='ws'?'📷 '+fmtD(S.tasks[r.shootId].shootDate):''}</td><td class="hide-m"></td></tr>`}).join('')}
+function reelSubRows(t,colspan){return reelsOf(t).map(r=>{const st=RST[RSI(r.st)];const p=reelPerson(t,r);return `<tr class="click" data-a="rlJump" data-t="${t.id}" data-r="${r.id}" style="background:var(--soft)">${colspan?'<td></td>':''}<td><div style="padding-left:34px" class="small"><b>Reel ${r.n}</b>${r.idea?' · '+esc(r.idea):''}${r.cst==='changes'?' <span class="chip red">Client asked for changes</span>':''} ${reelLateChip(r)}</div></td><td class="small hide-m muted">${esc(r.rtype||'')}</td><td><span class="chip" style="background:${st[3]}1A;color:${st[3]}">${esc(st[1])}</span></td><td>${p&&!reelDone(r)&&r.st!=='ws'?`<span class="avs">${av(p)}</span>`:''}</td><td class="small muted">${r.shootId&&S.tasks[r.shootId]&&r.st==='ws'?'📷 '+fmtD(S.tasks[r.shootId].shootDate):''}</td><td class="hide-m"></td></tr>`}).join('')}
 function reelBoardHtml(ts){const sp=ts.filter(isSplit).filter(t=>t.status!=='cancelled'),old=ts.filter(t=>!isSplit(t));
   const mine=k=>!isMgr()&&k&&has(ME,k);const anyMine=!isMgr()&&RST.some(s=>mine(s[2]));
   const card=(t,R)=>{const ppl=[...new Set(R.filter(r=>!reelDone(r)&&r.st!=='ws').map(r=>reelPerson(t,r)).filter(Boolean))];const sh=R[0].st==='ws'?[...new Set(R.map(r=>r.shootId).filter(Boolean))].map(id=>S.tasks[id]).filter(Boolean):[];
-    return `<div class="kc" style="border-left-color:${RST[RSI(R[0].st)][3]}" data-a="openTask" data-id="${t.id}"><div class="cliTag">${esc(cname(t.clientId))}</div><div class="tt">${esc(t.title)}</div><div class="tiny muted">${R.length} reel${R.length>1?'s':''} here</div>
+    return `<div class="kc" style="border-left-color:${RST[RSI(R[0].st)][3]}" data-a="openTask" data-id="${t.id}"><div class="cliTag">${esc(cname(t.clientId))}</div><div class="tt">${esc(t.title)}</div><div class="tiny muted">${R.length} reel${R.length>1?'s':''} here${(n=>n?` · <b style="color:var(--red)">⏰ ${n} late</b>`:'')(R.filter(reelLate).length)}</div>
      <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:6px">${R.map(r=>`<button class="chip ${r.cst==='changes'?'red':''}" style="cursor:pointer;border:0;min-width:26px;justify-content:center" title="Reel ${r.n}${r.idea?' · '+esc(r.idea):''}" data-a="rlJump" data-t="${t.id}" data-r="${r.id}">${r.n}</button>`).join('')}</div>
      <div class="row small" style="gap:6px;margin-top:6px">${sh.length?`<span class="tiny">📷 ${sh.map(s=>fmtD(s.shootDate)).join(', ')}</span>`:R[0].st==='ws'&&R.some(r=>!r.shootId)?'<span class="tiny" style="color:var(--red)">Some have no shoot yet</span>':''}<span class="sp"></span>${ppl.length?`<span class="avs">${ppl.map(p=>av(p,22)).join('')}</span>`:''}</div></div>`};
   const cols=RST.map(s=>{const g=sp.map(t=>({t,R:reelsOf(t).filter(r=>r.st===s[0])})).filter(x=>x.R.length);return {s,g,n:g.reduce((a,x)=>a+x.R.length,0)}});
@@ -3419,7 +3435,7 @@ function reelBoardHtml(ts){const sp=ts.filter(isSplit).filter(t=>t.status!=='can
 function reelTrackHtml(ts){const sp=ts.filter(t=>isSplit(t)&&t.status!=='cancelled');if(!sp.length)return `<div class="card">${empty('No reel tasks match these filters.','panda')}</div>`;
   const only=!!U.trMine;const mine=k=>k&&has(ME,k);
   const cell=(t,s)=>{const R=reelsOf(t).filter(r=>r.st===s[0]);if(!R.length||(only&&!mine(s[2])))return '<td style="text-align:center;color:var(--muted)">·</td>';
-    const late=R.some(r=>r.cst==='changes');const key=t.id+'|'+s[0];const open=(U.trCell||'')===key;
+    const late=R.some(r=>r.cst==='changes'||reelLate(r));const key=t.id+'|'+s[0];const open=(U.trCell||'')===key;
     return `<td style="text-align:center"><button class="chip ${late?'red':''}" style="cursor:pointer;border:0;min-width:32px;justify-content:center;font-weight:700;${open?'outline:2px solid '+s[3]+';':''}background:${late?'':s[3]+'22'};color:${late?'':s[3]}" data-a="trCell" data-v="${key}">${R.length}</button></td>`};
   const openRow=(t,n)=>{const k=U.trCell||'';if(!k.startsWith(t.id+'|'))return '';const st=k.split('|')[1];const s=RST[RSI(st)];const R=reelsOf(t).filter(r=>r.st===st);if(!R.length)return '';
     return `<tr><td colspan="${n}" style="background:var(--soft)"><div class="small" style="margin-bottom:6px"><b>${esc(s[1])}</b> · tap a reel to open it</div><div class="row" style="gap:6px;flex-wrap:wrap">${R.map(r=>`<button class="chip ${r.cst==='changes'?'red':''}" style="cursor:pointer;border:0" data-a="rlJump" data-t="${t.id}" data-r="${r.id}"><b>Reel ${r.n}</b>${r.idea?' · '+esc(r.idea):''}${r.cst==='changes'?' · changes':''}</button>`).join('')}</div></td></tr>`};
@@ -6000,6 +6016,7 @@ const A={
   menu:()=>$('#side').classList.toggle('open'),
   alerts:()=>{const a=$('#alerts');a.classList.toggle('open');if(a.classList.contains('open'))a.innerHTML=notifPanel()},
   qsOpen:()=>qsOpen(),
+  fMine:()=>{U.f.person=U.f.person===ME.id?'':ME.id;render()},
   favC:el=>favToggle(el.dataset.id),
   showAll:el=>{U.more={...(U.more||{}),[el.dataset.v]:1};render()},
   qsGo:el=>{closeModal();location.hash=el.dataset.h},
@@ -6819,6 +6836,7 @@ function ptPreview(cid){const p=buildPortal(cid);if(!p)return;const resp={};cons
 const CH={
   reelF:async el=>{const t=S.tasks[el.dataset.t];if(!t)return;const r=reelsOf(t).find(x=>x.id===el.dataset.r);if(!r)return;const k=el.dataset.k;if(k==='video'?!reelEditVid(t,r):!reelEditTxt(t,r)){toast('You can’t change this now');renderDrawer();return}
     let v=el.value;if(k==='video'){v=v.trim();if(v&&!safeUrl(v)){toast('Paste a full link (https://…)');return}}if((r[k]||'')===v)return;pendingRender=false;await reelsSave(t,reelsOf(t).map(x=>x.id===r.id?{...x,[k]:v}:x))},
+  reelWho:async el=>{const t=S.tasks[el.dataset.t];if(!t||!(isMgr(ME)||isOwnerMe())||READONLY)return;const k=el.dataset.k;if(!/^p_[a-z]+$/.test(k))return;await reelsSave(t,reelsOf(t).map(x=>x.id===el.dataset.r?{...x,[k]:el.value}:x),'Reel person changed')},
   rqT:el=>{U.rqT=el.value;render()},
   ptBill:async el=>{await upd('clients',el.dataset.id,{portalBill:el.checked});PTB_SYNC[el.dataset.id]=undefined;setTimeout(()=>portalBillSync(true),600)},
   ptOnb:async el=>{await upd('clients',el.dataset.id,{portalOnb:el.checked})},
