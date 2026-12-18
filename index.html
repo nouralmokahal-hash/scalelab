@@ -2066,6 +2066,54 @@ const F_STARTER=15000;const F_REC=d=>/monthly|package|content &|retainer|media b
 function fFee(c){const M=curMonth();const b=effBill(c.id);if(billOn(b,M)){const L=mLines(b);let f=0,pc=0;L.forEach(l=>{if(l.kind==='fixed')f+=Number(l.amount)||0;else{const v=lastPct(c.id,l.kind);pc+=v!=null?v:(Number(l.min)||0)}});if(f||pc)return {fee:f+pc,src:'billing'}}
   const inv=fInvs().filter(i=>i.clientId===c.id&&i.status==='issued').map(i=>({m:(i.month||i.date||'').slice(0,7),a:(i.items||[]).filter(x=>F_REC(x.desc||x.name)).reduce((n,x)=>n+lTot(x),0)})).filter(x=>x.a>0).sort((a,b)=>b.m.localeCompare(a.m))[0];
   return inv?{fee:inv.a,src:'last invoice'}:{fee:0,src:'none'}}
+/* ===== Finance charts (Command Center style) ===== */
+function lineChart(labels,vals,col,h){h=h||150;const W=Math.max(320,labels.length*48),P=18;const mx=Math.max(0,...vals),mn=Math.min(0,...vals),rg=(mx-mn)||1;const X=i=>P+i*(W-2*P)/Math.max(1,vals.length-1),Y=v=>8+(mx-v)/rg*(h-28);
+  const pts=vals.map((v,i)=>[X(i),Y(v)]);const z=Y(0);
+  return `<svg viewBox="0 0 ${W} ${h}" style="width:100%;height:${h}px;display:block;margin-top:14px"><line x1="${P}" x2="${W-P}" y1="${z}" y2="${z}" stroke="#D9D4CC" stroke-dasharray="4 4"/>
+   <polyline points="${pts.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${col||'#2a78d6'}" stroke-width="2.5" stroke-linejoin="round"/>
+   ${pts.map((p,i)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="${vals[i]<0?'#d03b3b':'#1baf7a'}" ${tipA(fmtM(labels[i])+': '+(vals[i]<0?'−':'')+'EGP '+EGP(Math.round(Math.abs(vals[i]))))}><title>${fmtM(labels[i])}: ${vals[i]<0?'−':''}EGP ${EGP(Math.round(Math.abs(vals[i])))}</title></circle>`).join('')}
+   ${labels.map((m,i)=>`<text x="${X(i).toFixed(1)}" y="${h-4}" font-size="11" text-anchor="middle" fill="#A7A09A">${fmtM(m).slice(0,3)}</text>`).join('')}</svg>`}
+function finCharts(){const M=curMonth();const ms=Array.from({length:12},(_,i)=>addMonth(M,i-11)).filter(m=>m>=fStart().slice(0,7));const L=ms.length?ms:[M];const P=L.map(plRow);const g=m=>P.find(x=>x.m===m)||{};
+  const E=v=>'EGP '+EGP(Math.round(v||0));const card=(t,sub,body)=>`<div class="card"><b>${t}</b>${sub?`<div class="tiny muted">${sub}</div>`:''}${body}</div>`;const lg=L2=>`<div class="row tiny muted" style="gap:14px;margin-top:8px">${L2.map(([l,c])=>`<span><i style="display:inline-block;width:10px;height:10px;background:${c};border-radius:3px"></i> ${l}</span>`).join('')}</div>`;
+  const tot=k=>P.reduce((n,x)=>n+(x[k]||0),0);
+  // 1) invoiced vs costs, 2) profit line
+  const c1=colChart(L,[{n:'Invoiced',c:'#2a78d6',get:m=>g(m).inc||0},{n:'Costs',c:'#eb6834',get:m=>g(m).cost||0}],true);
+  const c2=lineChart(L,P.map(x=>x.profit||0),'#2a78d6')+`<div class="row small" style="gap:16px;margin-top:6px"><span>Total: <b style="color:${tot('profit')<0?'var(--red)':'var(--green)'}">${tot('profit')<0?'−':''}${E(Math.abs(tot('profit')))}</b></span><span class="muted">Best: ${(b=>b?fmtM(b.m)+' · '+E(b.profit):'—')(P.slice().sort((a,b)=>b.profit-a.profit)[0])}</span></div>`;
+  // 3) invoiced vs collected (last 6 months)
+  const L6=L.slice(-6);const c3=colChart(L6,[{n:'Invoiced',c:'#2a78d6',get:m=>g(m).inc||0},{n:'Collected (cash in)',c:'#1baf7a',get:m=>g(m).cin||0}],true);
+  // 4) income by client (last 3 months)
+  const cs=visClients();const rev=cs.map(c=>({c,v:issued().filter(i=>i.clientId===c.id&&iMonth(i)>=addMonth(M,-2)).reduce((n,i)=>n+iTot(i),0)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);const revT=rev.reduce((n,x)=>n+x.v,0);
+  const dr=[...rev.slice(0,5).map((x,i)=>({l:x.c.name,v:x.v,c:CPAL[i]})),...(rev.length>5?[{l:'Other clients',v:rev.slice(5).reduce((n,x)=>n+x.v,0),c:COTH}]:[])].map(r=>({...r,r:revT?Math.round(r.v/revT*100)+'%':'',tip:r.l+' · '+(revT?Math.round(r.v/revT*100):0)+'% · EGP '+EGP(r.v)}));
+  const c4=`<div class="row" style="flex-wrap:nowrap;gap:18px;margin-top:12px;align-items:center">${svgDonut(dr,fmtN(revT/1000,0)+'K','EGP invoiced')+legend2(dr)}</div>`;
+  // 5) costs by category this month
+  const by={};fExps().forEach(x=>{const v=expShare(x,M);if(v)by[x.category||'Other']=(by[x.category||'Other']||0)+v});const po=fPOs().filter(p=>p.status!=='cancelled'&&mOf(p.date)===M).reduce((n,p)=>n+poTot(p),0);if(po)by['Suppliers / freelancers']=po;
+  const cr=Object.entries(by).sort((a,b)=>b[1]-a[1]);const ct=cr.reduce((n,x)=>n+x[1],0);
+  const c5=cr.length?`<div style="margin-top:12px">${hbar(cr.slice(0,8).map(([l,v],i)=>({l,v,c:'#eb6834',r:E(v)+' · '+Math.round(v/ct*100)+'%',tip:l+' · '+Math.round(v/ct*100)+'% of costs'})))}</div>`:'<div class="small muted" style="margin-top:12px">No costs recorded this month yet.</div>';
+  // 6) who owes you, by age
+  const open=fInvs().filter(i=>['pending','partial','late'].includes(iSt(i)));const B=[['Not due yet',0,'#1baf7a'],['1–30 days late',0,'#eda100'],['31–60 days late',0,'#eb6834'],['More than 60 days late',0,'#d03b3b']];
+  open.forEach(i=>{const d=daysLate(i);const k=iSt(i)!=='late'||d<=0?0:d<=30?1:d<=60?2:3;B[k][1]+=iRem(i)});const ow=B.reduce((n,x)=>n+x[1],0);
+  const byC={};open.forEach(i=>{byC[i.clientId]=(byC[i.clientId]||0)+iRem(i)});const topC=Object.entries(byC).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  const c6=ow?`<div style="margin-top:12px">${hbar(B.map(([l,v,c])=>({l,v,c,r:E(v)})),ow)}</div><div class="tiny muted" style="margin:6px 0 4px;letter-spacing:.08em;text-transform:uppercase;font-weight:600">Biggest balances</div>${topC.map(([cid,v])=>`<div class="row small" style="padding:5px 0;border-bottom:1px solid var(--soft);cursor:pointer" data-a="openClient" data-id="${cid}"><span class="sp">${esc(cname(cid))}</span><b>${E(v)}</b></div>`).join('')}`:'<div class="small" style="margin-top:12px;color:var(--green)">✓ Nobody owes you anything right now.</div>';
+  // 7) cash by account
+  const A=fAccs().map(a=>({l:a.ic+' '+a.name,v:accBal(a.id)}));const am=Math.max(1,...A.map(x=>Math.abs(x.v)));
+  const c7=`<div style="margin-top:12px">${hbar(A.map(x=>({l:x.l,v:Math.max(0,x.v),c:x.v<0?'#d03b3b':'#2a78d6',r:(x.v<0?'−':'')+E(Math.abs(x.v))})),am)}</div>`;
+  // 8) where costs go over time: salaries / suppliers / other
+  const c8=colChart(L6,[{n:'Salaries',c:'#6250d6',get:m=>g(m).sal||0},{n:'Suppliers / freelancers',c:'#eda100',get:m=>g(m).po||0},{n:'Other costs',c:'#e87ba4',get:m=>g(m).oth||0}],true);
+  // 9) monthly fee per client
+  const fees=cs.filter(c=>!pausedC(c.id)).map(c=>({c,f:fFee(c).fee})).filter(x=>x.f>0).sort((a,b)=>b.f-a.f);const ft=fees.reduce((n,x)=>n+x.f,0);
+  const c9=fees.length?`<div style="margin-top:12px">${hbar(fees.slice(0,8).map((x,i)=>({l:x.c.name,v:x.f,c:CPAL[i%CPAL.length],r:E(x.f)+' · '+Math.round(x.f/ft*100)+'%'})))}</div>${fees.length>8?`<div class="tiny muted">+ ${fees.length-8} more clients</div>`:''}`:'<div class="small muted" style="margin-top:12px">No monthly fees set yet.</div>';
+  const span=L.length>1?fmtM(L[0])+' – '+fmtM(L[L.length-1]):fmtM(M);
+  return fold('fin_charts','📈 Charts & analysis',`<span class="small muted">${esc(span)}</span>`,`<div class="grid g2" style="align-items:start">
+   ${card('Invoiced vs costs','Every month · hover a bar for the number',c1)}
+   ${card('Profit per month','Invoiced minus costs · red dots are months at a loss',c2)}
+   ${card('Invoiced vs collected','Are clients paying what we invoice? · last 6 months',c3)}
+   ${card('Who owes you, and how late','Unpaid invoices by how overdue they are',c6)}
+   ${card('Where your income comes from','Invoiced by client · last 3 months',c4)}
+   ${card('Monthly fee per client','What each active client pays you every month',c9)}
+   ${card('Where the money goes · '+fmtM(M),'Costs by category this month',c5)}
+   ${card('Costs over time','Salaries, suppliers and other costs · last 6 months',c8)}
+   ${card('Cash by account','Balance in each money account right now',c7)}
+  </div>`,true)}
 function fDash(){const M=curMonth(),T=today();let [PA,PB]=finRange();if(!PA||(U.fin.per||'month')==='all'){PA='2000-01-01';PB=T}const inP=d=>!!d&&d>=PA&&d<=PB;const pm=new Set(monthsIn(PA.slice(0,7),PB.slice(0,7)));const invIn=i=>i.month?pm.has(i.month.slice(0,7)):inP(i.date);const PL=`${fmtD(PA)} – ${fmtD(PB)}`;const cs=visClients().filter(c=>!pausedC(c.id)&&!/^scale lab$/i.test(c.name||''));
   const rows=cs.map(c=>{const f=fFee(c);const lp=fPays().filter(p=>p.clientId===c.id&&p.account!=='balance').sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
     const sv=c.services||[];const inv=fInvs().filter(i=>i.clientId===c.id&&i.status==='issued'&&invIn(i)).reduce((n,i)=>n+(i.items||[]).filter(x=>!/ads? budget|^ads\b/i.test(x.desc||'')).reduce((s,x)=>s+lTot(x),0)-(Number(i.discount)||0),0);
@@ -2097,7 +2145,7 @@ function fDash(){const M=curMonth(),T=today();let [PA,PB]=finRange();if(!PA||(U.
   const catT=Object.values(cat).reduce((n,v)=>n+v,0);
   return perBar(' <span class="tiny muted">· boxes marked “Now” don’t change with the dates</span>')+`<div class="banner info" style="margin-bottom:14px">Your business on one page. Monthly numbers come from each client’s billing (or their last package invoice), salaries and repeating expenses. Only you see this.</div>
    <div class="grid g4" style="margin-bottom:12px">${big(E(mrr),'Monthly recurring income <span class="chip" style="font-size:10px">Now · per month</span>','',paying.length+' paying clients · avg '+E(avg))}${big(E(fixed),'Monthly fixed costs <span class="chip" style="font-size:10px">Now · per month</span>','',`salaries ${E(fx.sal)} + other ${E(fx.oth)}`)}${big((prof>=0?'+':'−')+E(Math.abs(prof)).replace('EGP ','EGP '),'Monthly profit on regular work <span class="chip" style="font-size:10px">Now · per month</span>',prof>=0?'var(--green)':'var(--red)',prof>=0?'before one-time projects and your own pay':'costs are higher than regular income')}${big(E(cash),'Cash in the business <span class="chip" style="font-size:10px">Now</span>',cash<fixed?'var(--red)':'',(runway!=null?`covers ${runway.toFixed(1)} month${runway>=1.05?'s':''} of fixed costs`+(burn?` · losing ${E(burn)}/mo`:''):'')+(()=>{const bt=billsAll().reduce((n,b)=>n+b.amt,0);return bt?`<div style="margin-top:4px">Bills to pay: <b>${E(bt)}</b> → after paying: <b style="color:${cash-bt<0?'var(--red)':'inherit'}">${cash-bt<0?'−':''}${E(Math.abs(cash-bt))}</b></div>`:''})())}</div>
-   <div class="grid g2" style="align-items:start;margin-bottom:14px">
+   ${finCharts()}<div class="grid g2" style="align-items:start;margin-bottom:14px">
     <div class="card"><h2>📊 Last 6 months</h2><div class="tiny muted" style="margin:-6px 0 8px">${fmtM(ms[0])} – ${fmtM(M)} · always the last 6 months</div>${chart}</div>
     <div class="card"><h2>🩺 Health checks</h2><div class="tiny muted" style="margin:-6px 0 4px">Now, except collected ÷ invoiced (${PL})</div>
      ${ratio('Salaries ÷ monthly income',payPct,payPct==null?'—':payPct.toFixed(0)+'%',C(payPct,50,70),'Healthy agencies keep this under 50%. Above 70% leaves nothing for rent, tools and profit.')}
