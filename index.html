@@ -660,15 +660,15 @@ const WF={
   mbsetup:{n:'Ads Campaign',mask:'fox',unit:'Campaigns',details:['Platforms','Daily budget (EGP)','Start date','End date','Audit / strategy link'],objective:1,stages:[
     S_('au','Audit',['mb'],{d:'Audit the account, pixel, catalog and past results.'}),S_('su','Setup',['mb'],{d:'Build campaigns, audiences and creatives.'}),S_('ia','Internal Approval',['md'],{back:'su'}),S_('la','Launch',['mb']),S_('op','Running & optimizing',['mb'],{ongoing:1,selfDone:1,d:'Running. Daily reports go in the Ads Checklist. When the campaign ends, press End campaign.'}),S_('done','Campaign ended',[],{final:1})]},
   ugc:{n:'UGC Campaign',mask:'monkey',unit:'UGC videos',pub:1,ugc:1,stages:[
-    S_('br','Brief',['am','pr'],{d:'Write the brief: product, angle, how many videos and the deadline. In the UGC section choose who pays the creators and how the videos will be used.'}),
-    S_('fc','Find creators & rates',['am','pr'],{exit:['ugcCreators'],d:'Contact creators and add each one with their rate in the UGC section below.'}),
-    S_('ca','Client approval: creators & budget',['am'],{back:'fc',d:'Send the client the creators and total budget. Approved? Approve. Changes? Request changes.'}),
-    S_('sp','Products shipping',['am','pr'],{exit:['ugcShipped'],d:'Ask the client to send the product to each creator. Tick Sent and Received for every creator.'}),
-    S_('fi','Filming',['am','pr'],{exit:['ugcVideos'],d:'Creators film. Paste each video link as it arrives.'}),
-    S_('ir','Internal review',['am','pr'],{back:'fi',d:'Watch every video. Mark each Approved or Re-shoot.'}),
-    S_('cr','Client approval: final videos',['am'],{loop:{to:'fi',max:2},d:'Send the videos to the client. Approved? Approve. Changes? Use a revision round.'}),
-    S_('ra','Ready For Ads',['mb'],{fox:1,d:'The media buyer runs the videos as ads. Skipped when the videos are only for posting.'}),
-    S_('done','Delivered ✓',['am','pr'],{final:1,enter:['finalLink']})]},
+    S_('br','Write the brief',['am','pr'],{d:'Write the brief: product, angle, hooks, how many videos and the deadline. In the UGC section choose who pays the creators and where the videos will be used (ads, posting or both).'}),
+    S_('fc','Find creators & prices',['am','pr'],{exit:['ugcCreators'],d:'Contact creators. Add each one with their price and a sample of their work in the UGC section below. Add one or two backups in case the client rejects someone.'}),
+    S_('ca','Client approves creators & budget',['am'],{back:'fc',d:'Send the client the creators and the total budget, in the portal. Mark each creator Approved or Rejected. When the creators are approved, approve the step.'}),
+    S_('sp','Product sent to creators',['am','pr'],{exit:['ugcShipped'],d:'Send each creator the brief, then ask the client to ship the product. Tick: Brief sent → Product sent by client → Creator got the product.'}),
+    S_('fi','Creators filming',['am','pr'],{exit:['ugcVideos'],d:'Creators film. Paste each video link as it arrives. Chase anyone past their due date.'}),
+    S_('ir','Our team reviews videos',['am','pr'],{back:'fi',d:'Watch every video against the brief (hook, product shown clearly, sound, length). Mark each Approved or Re-shoot.'}),
+    S_('cr','Client approves final videos',['am'],{loop:{to:'fi',max:2},d:'Send the videos to the client. Approved? Approve. Changes? Use a revision round.'}),
+    S_('ra','Videos running as ads',['mb'],{fox:1,d:'The media buyer runs the videos as ads. Skipped when the videos are only for posting.'}),
+    S_('done','UGC delivered ✓',['am','pr'],{final:1,enter:['finalLink']})]},
   adcreative:{n:'Ad Creative (static)',mask:'fox',unit:'Ad creatives',ads:1,stages:[
     S_('br','Brief',['mb'],{d:'Write the brief in Notes: product/offer, angle, hook, problem, solution, proof, CTA and sizes.'}),
     S_('ds','Designing',['gd'],{d:'Design the static ads from the brief in Notes. Paste the Canva / Drive link in the working link.'}),
@@ -5162,19 +5162,19 @@ const ugcPlat=c=>Array.isArray(c.plat)?c.plat:[];
 const ugcPubN=c=>ugcPlat(c).filter(k=>safeUrl((c.pub||{})[k])).length;
 /* each creator's steps: done / wait / no / na, plus "stuck" warnings */
 function ugcSteps(t,c){const pl=ugcPlat(c),u=ugcOf(t),T=today(),ago=(d,n)=>d&&addDays(d,n)<T;const S2=[];const ix=k=>WF.ugc.stages.findIndex(x=>x.k===k);const si=ix(t.stage);c={...c};if(!c.cok&&(si>ix('ca')||c.recv||safeUrl(c.video)))c.cok='ok';if(!c.ord&&(c.sent||c.recv||safeUrl(c.video)))c.ord=true;if(!c.cv&&c.rev==='ok'&&si>=ix('ra'))c.cv='ok';
-  const add=(k,l,st,warn)=>S2.push({k,l,st,warn:warn||''});
-  add('cok','Client OK’d creator',c.cok==='ok'?'done':c.cok==='no'?'no':'wait');
-  add('ord','Order sent',c.ord?'done':'wait');
-  add('prod','Product',c.recv?'done':'wait',c.sent&&!c.recv&&ago(c.sentAt,3)?'Sent '+fmtD(c.sentAt)+', not received':'');
-  add('vid','Video',safeUrl(c.video)?'done':'wait',!safeUrl(c.video)&&c.due&&c.due<T?'Video late (due '+fmtD(c.due)+')':'');
-  add('us','Our review',c.rev==='ok'?'done':c.rev==='redo'?'no':'wait');
-  add('cv','Client OK’d video',c.cv==='ok'?'done':c.cv==='redo'?'no':'wait');
-  if(pl.length)add('pub','Posted '+ugcPubN(c)+'/'+pl.length,ugcPubN(c)>=pl.length?'done':'wait',c.cv==='ok'&&ugcPubN(c)<pl.length&&ago(c.cvAt,3)?'Approved '+fmtD(c.cvAt)+', not posted':'');
+  const add=(k,l,st,warn)=>S2.push({k,l:(S2.length+1)+'. '+l,st,warn:warn||''});
+  add('cok','Client approves creator',c.cok==='ok'?'done':c.cok==='no'?'no':'wait');
+  add('ord','Brief sent to creator',c.ord?'done':'wait');
+  add('prod','Creator got the product',c.recv?'done':'wait',c.sent&&!c.recv&&ago(c.sentAt,3)?'Sent '+fmtD(c.sentAt)+', not received':'');
+  add('vid','Creator sent the video',safeUrl(c.video)?'done':'wait',!safeUrl(c.video)&&c.due&&c.due<T?'Video late (due '+fmtD(c.due)+')':'');
+  add('us','Our team approves video',c.rev==='ok'?'done':c.rev==='redo'?'no':'wait');
+  add('cv','Client approves video',c.cv==='ok'?'done':c.cv==='redo'?'no':'wait');
+  if(pl.length)add('pub','Posted on pages '+ugcPubN(c)+'/'+pl.length,ugcPubN(c)>=pl.length?'done':'wait',c.cv==='ok'&&ugcPubN(c)<pl.length&&ago(c.cvAt,3)?'Approved '+fmtD(c.cvAt)+', not posted':'');
   const fin=c.cv==='ok'&&(!pl.length||ugcPubN(c)>=pl.length);
-  add('paid',u.pay==='client'?'Paid (client)':'Paid',c.paid?'done':'wait',fin&&!c.paid?'Finished but not paid':'');
+  add('paid',u.pay==='client'?'Client paid creator':'We paid creator',c.paid?'done':'wait',fin&&!c.paid?'Finished but not paid':'');
   return S2}
 const ugcNow=st=>st.find(x=>x.st!=='done')||null;
-function ugcStrip(st){return `<div class="row" style="gap:4px;flex-wrap:wrap">${st.map(x=>`<span class="chip ${x.warn?'red':x.st==='done'?'green':x.st==='no'?'red':''}" title="${esc(x.warn)}">${x.st==='done'?'✓':x.st==='no'?'✗':x.warn?'⚠':'○'} ${esc(x.l)}</span>`).join('')}</div>${st.filter(x=>x.warn).map(x=>`<div class="tiny" style="color:var(--red);margin-top:4px">⚠ ${esc(x.warn)}</div>`).join('')}`}
+function ugcStrip(st){const nx=ugcNow(st);return `${nx?`<div class="tiny" style="margin-bottom:4px"><b>👉 Next:</b> ${esc(nx.l.replace(/^\d+\. /,''))}</div>`:'<div class="tiny" style="margin-bottom:4px;color:var(--green)"><b>✓ All steps done</b></div>'}<div class="row" style="gap:4px;flex-wrap:wrap">${st.map(x=>`<span class="chip ${x.warn?'red':x.st==='done'?'green':x.st==='no'?'red':''}" title="${esc(x.warn)}">${x.st==='done'?'✓':x.st==='no'?'✗':x.warn?'⚠':'○'} ${esc(x.l)}</span>`).join('')}</div>${st.filter(x=>x.warn).map(x=>`<div class="tiny" style="color:var(--red);margin-top:4px">⚠ ${esc(x.warn)}</div>`).join('')}`}
 const ugcStripC=st=>`<div class="row" style="gap:3px;flex-wrap:wrap;min-width:260px">${st.map(x=>`<span class="chip ${x.warn?'red':x.st==='done'?'green':x.st==='no'?'red':''}" style="font-size:11px;padding:2px 7px" title="${esc(x.warn||x.l)}">${x.st==='done'?'✓':x.st==='no'?'✗':x.warn?'⚠':'○'} ${esc(x.l)}</span>`).join('')}</div>`;
 function ugcScore(cid){const L=[];Object.values(S.tasks||{}).forEach(t=>{if(t.type!=='ugc')return;ugcOf(t).cr.forEach(c=>{if(c.cid===cid&&c.sc){const v=['t','q','r'].map(k=>Number(c.sc[k])||0).filter(Boolean);if(v.length)L.push(v.reduce((a,b)=>a+b,0)/v.length)}})});return L.length?{avg:L.reduce((a,b)=>a+b,0)/L.length,n:L.length}:null}
 /* owner: keep the team-visible "paid" tick in step with Finance (amounts stay private) */
@@ -5190,11 +5190,11 @@ function ugcBox(t){if(t.type!=='ugc')return '';setTimeout(ugcPaySync,0);const u=
      <label class="f" style="margin:0;width:140px"><span class="tiny">Video due</span><input type="date" value="${esc(c.due||'')}" data-ch="ugcF" data-i="${i}" data-k="due" ${dis}></label></div>
     <div style="margin:8px 0 6px">${ugcStrip(st)}</div>
     <div class="row tiny" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><b style="min-width:92px">The deal:</b>${[['tt','🎵 TikTok'],['ig','📸 Instagram'],['fb','👍 Facebook']].map(([k,l])=>`<label class="chip" style="cursor:pointer;gap:4px"><input type="checkbox" style="width:auto;margin:0" data-ch="ugcPl" data-i="${i}" data-k="${k}" ${pl.includes(k)?'checked':''} ${dis}>${l}</label>`).join('')}<span class="muted">${pl.length?'Video + posting on '+pl.map(k=>UGC_PL[k]).join(', '):'🎥 Video only (no posting)'}</span></div>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="tiny" style="min-width:92px"><b>1 · Client OK'd creator</b></span>${btn('cok','ok','✓ Approved')}${btn('cok','no','✗ Rejected')}</div>
-    <div class="row" style="gap:14px;margin-top:4px;flex-wrap:wrap">${ck(i,'ord',c.ord,'📨 Order & brief sent to creator')}${ck(i,'sent',c.sent,'📦 Product sent by client')}${ck(i,'recv',c.recv,'✅ Received by creator')}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="tiny" style="min-width:92px"><b>Client approves this creator?</b></span>${btn('cok','ok','✓ Approved')}${btn('cok','no','✗ Rejected')}</div>
+    <div class="row" style="gap:14px;margin-top:4px;flex-wrap:wrap">${ck(i,'ord',c.ord,'📨 Brief sent to creator')}${ck(i,'sent',c.sent,'📦 Product sent by client')}${ck(i,'recv',c.recv,'✅ Creator got the product')}</div>
     <div class="row" style="gap:10px;margin-top:8px;flex-wrap:wrap">
      <label class="f sp" style="margin:0;min-width:200px"><input type="url" placeholder="Video link (Drive / WeTransfer…)" value="${esc(c.video||'')}" data-ch="ugcF" data-i="${i}" data-k="video" ${dis}></label>
-     ${safeUrl(c.video)?`<span class="row" style="gap:4px"><span class="tiny muted">Us:</span><button class="btn sm ${c.rev==='ok'?'pri':''}" data-a="ugcRev" data-i="${i}" data-v="ok" ${dis}>✓ Approved</button><button class="btn sm ${c.rev==='redo'?'pri':''}" data-a="ugcRev" data-i="${i}" data-v="redo" ${dis}>↺ Re-shoot</button></span>`:''}
+     ${safeUrl(c.video)?`<span class="row" style="gap:4px"><span class="tiny muted">Our team:</span><button class="btn sm ${c.rev==='ok'?'pri':''}" data-a="ugcRev" data-i="${i}" data-v="ok" ${dis}>✓ Approved</button><button class="btn sm ${c.rev==='redo'?'pri':''}" data-a="ugcRev" data-i="${i}" data-v="redo" ${dis}>↺ Re-shoot</button></span>`:''}
      ${c.rev==='ok'?`<span class="row" style="gap:4px"><span class="tiny muted">Client:</span>${btn('cv','ok','✓ Approved')}${btn('cv','redo','↺ Changes')}</span>`:''}</div>
     ${pl.length&&c.cv==='ok'?`<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${pl.map(k=>`<label class="f" style="margin:0;min-width:180px;flex:1"><span class="tiny">${UGC_PL[k]} post link</span><input type="url" placeholder="Paste the live post link" value="${esc((c.pub||{})[k]||'')}" data-ch="ugcPub" data-i="${i}" data-k="${k}" ${dis}></label>`).join('')}</div>`:''}
     <div class="row" style="gap:10px;margin-top:8px;flex-wrap:wrap">${u.pay==='client'?ck(i,'paid',c.paid,'💸 Client confirmed they paid the creator'):`<span class="chip ${c.paid?'green':'yel'}">${c.paid?'💸 Paid ✓':'💸 Not paid yet'}</span>${isOwnerMe()&&!c.po?ck(i,'paid',c.paid,'Mark paid'):''}`}
@@ -6961,7 +6961,7 @@ const PT_AR={'Delivered this month':'تم تسليمه هذا الشهر','Next 
  'Approval':'موافقة','Script':'السكريبت','Final video':'الفيديو النهائي','Design':'التصميم','Final site':'الموقع النهائي','creators & budget':'صناع المحتوى والميزانية','final videos':'الفيديوهات النهائية',
  'Content Plan':'خطة المحتوى','Ready To Shoot':'جاهز للتصوير','Editing':'مونتاج','Shot':'تم التصوير','Setup':'إعداد','Testing':'اختبار','Live':'مُفعّل','Live ✓':'مُفعّل ✓','Data Collection':'جمع البيانات','Drafting':'كتابة','Sent To Client':'أُرسل لك','Completed':'مكتمل',
  'Research & Discovery':'بحث واستكشاف','Research & Moodboard':'بحث ومود بورد','Brief':'البريف','Build':'تنفيذ','Concepts':'أفكار','Creative Strategy':'الاستراتيجية الإبداعية','Designing':'تصميم','Discovery':'استكشاف','Filming':'تصوير','Final Files':'الملفات النهائية',
- 'Find creators & rates':'اختيار صناع المحتوى والأسعار','Launch':'إطلاق','Launch plan':'خطة الإطلاق','Launched':'تم الإطلاق','Products shipping':'شحن المنتجات','Ready For Ads':'جاهز للإعلانات','Ready To Design':'جاهز للتصميم','Running & optimizing':'تعمل ويتم تحسينها','Set up & launch':'إعداد وإطلاق',
+ 'Find creators & rates':'اختيار صناع المحتوى والأسعار','Launch':'إطلاق','Launch plan':'خطة الإطلاق','Launched':'تم الإطلاق','Products shipping':'شحن المنتجات','Write the brief':'كتابة البريف','Find creators & prices':'اختيار صناع المحتوى والأسعار','Client approves creators & budget':'موافقة العميل على صناع المحتوى والميزانية','Product sent to creators':'إرسال المنتج لصناع المحتوى','Creators filming':'صناع المحتوى بيصوروا','Our team reviews videos':'فريقنا بيراجع الفيديوهات','Client approves final videos':'موافقة العميل على الفيديوهات النهائية','Videos running as ads':'الفيديوهات شغالة كإعلانات','UGC delivered ✓':'تم تسليم الـ UGC ✓','Ready For Ads':'جاهز للإعلانات','Ready To Design':'جاهز للتصميم','Running & optimizing':'تعمل ويتم تحسينها','Set up & launch':'إعداد وإطلاق',
  'Sitemap & Content':'هيكل الموقع والمحتوى','Brand Guidelines':'دليل الهوية','Audit':'مراجعة','Delivered ✓':'تم التسليم ✓','Campaign ended':'انتهت الحملة','Weekly review':'مراجعة أسبوعية','Kickoff meeting: access & financial model':'اجتماع البداية: الصلاحيات والنموذج المالي','Launch New Test (ad set)':'إطلاق اختبار جديد','Send update to client':'إرسال تحديث','Team Presentation':'عرض الفريق','Internal review':'مراجعة داخلية','Caption needed':'مخطط','Caption ready':'بانتظار ردك','Client approved':'تمت الموافقة ✓'
 };
 const PT_RX=[[/^✓ (\d+) delivered$/,'✓ تم تسليم $1'],
