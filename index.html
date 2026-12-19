@@ -1979,8 +1979,10 @@ const pausedFromM=c=>c&&c.status==='paused'?(c.pausedFrom||curMonth()):null;
 function monthTargets(cid,m){const c=S.clients[cid]||{};{const pf=pausedFromM(c);if(pf&&m>=pf)return {o:{},p:S.plans[cid+'_'+m.replace('-','')]||{},paused:true}}const p=S.plans[cid+'_'+m.replace('-','')]||{};const base=p.targets||c.deliverables||{};const ro=p.rollover||{};
   const keys=new Set([...Object.keys(base),...Object.keys(ro)]);const o={};keys.forEach(k=>{const v=(Number(base[k])||0)+(Number(ro[k])||0);if(v||ro[k])o[k]={base:Number(base[k])||0,ro:Number(ro[k])||0,total:v}});return {o,p}}
 function delivery(cid,m){const {o,p}=monthTargets(cid,m);const ts=Object.values(S.tasks).filter(t=>t.clientId===cid&&(t.month||'')===m);
-  const keys=new Set([...Object.keys(o),...ts.map(t=>t.type)]);const rows=[...keys].filter(k=>WF[k]&&k!=='mbsetup'&&k!=='shoot').map(k=>{const tk=ts.filter(t=>t.type===k);const q=t=>Number(t.quantity)||1;
-    return {k,target:o[k]?.total||0,base:o[k]?.base||0,ro:o[k]?.ro||0,done:tk.reduce((s,t)=>s+(isSplit(t)?(t.status==='cancelled'?0:reelsOf(t).filter(reelDone).length):t.status==='done'?q(t):0),0),wip:tk.reduce((s,t)=>s+(isSplit(t)?((isActive(t)||t.status==='hold')?reelsOf(t).filter(r=>!reelDone(r)).length:0):(isActive(t)||t.status==='hold')?q(t):0),0)}});
+  const igSt=(((S.clients[cid]||{}).orgStories||{})[m]||[]).length; // stories really posted on the client's Instagram (captured automatically)
+  const keys=new Set([...Object.keys(o),...ts.map(t=>t.type),...(igSt?['story']:[])]);const rows=[...keys].filter(k=>WF[k]&&k!=='mbsetup'&&k!=='shoot').map(k=>{const tk=ts.filter(t=>t.type===k);const q=t=>Number(t.quantity)||1;
+    const r={k,target:o[k]?.total||0,base:o[k]?.base||0,ro:o[k]?.ro||0,done:tk.reduce((s,t)=>s+(isSplit(t)?(t.status==='cancelled'?0:reelsOf(t).filter(reelDone).length):t.status==='done'?q(t):0),0),wip:tk.reduce((s,t)=>s+(isSplit(t)?((isActive(t)||t.status==='hold')?reelsOf(t).filter(r=>!reelDone(r)).length:0):(isActive(t)||t.status==='hold')?q(t):0),0)};
+    if(k==='story'&&igSt){r.tasksDone=r.done;r.posted=igSt;r.done=Math.max(r.done,igSt);r.wip=Math.max(0,r.wip-Math.max(0,igSt-r.tasksDone))}return r});
   const tgt=rows.reduce((s,r)=>s+r.target,0),dn=rows.reduce((s,r)=>s+Math.min(r.done,r.target||r.done),0);return {rows,tgt,dn,plan:p}}
 /* ===================== FINANCE (owner only · private store) ===================== */
 const fMeta=()=>S.priv.fin_meta||{};
